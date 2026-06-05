@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Regression Metrics – HCL GUVI</title>
+<link href="https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@400;600;700;800&family=Fira+Code:wght@400;500&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --green:#22c55e;--green-l:#86efac;--green-d:#16a34a;--green-bg:#f0fdf4;
+  --blue:#3b82f6;--blue-l:#93c5fd;--blue-d:#1d4ed8;--blue-bg:#eff6ff;
+  --teal:#14b8a6;--teal-bg:#f0fdfa;
+  --amber:#f59e0b;--amber-bg:#fffbeb;--amber-md:#fde68a;
+  --purple:#7c3aed;--purple-bg:#f5f3ff;--purple-md:#ddd6fe;
+  --red:#ef4444;--red-bg:#fef2f2;--red-md:#fca5a5;
+  --orange:#f97316;--orange-bg:#fff7ed;
+  --bg:#f8fafc;--surface:#fff;--surface2:#f1f5f9;
+  --border:#e2e8f0;--text:#0f172a;--muted:#64748b;--light:#94a3b8;
+  --shadow:0 4px 20px rgba(0,0,0,.07);--shadow-lg:0 12px 40px rgba(0,0,0,.12);
+  --r:16px;--rs:10px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+
+.topnav{height:64px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;flex-shrink:0;z-index:100;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.logo-wrap{display:flex;align-items:center;gap:8px}
+.logo-wrap img{height:38px;object-fit:contain}
+.logo-fb{font-family:'Cabinet Grotesk',sans-serif;font-weight:800;font-size:17px;background:linear-gradient(135deg,var(--green),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.nav-div{width:1px;height:32px;background:var(--border)}
+.nav-title{font-family:'Cabinet Grotesk',sans-serif;font-weight:700;font-size:15px;flex:1}
+.nav-title span{color:var(--blue)}
+.npw{display:flex;align-items:center;gap:10px}
+.npb{width:150px;height:8px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.npf{height:100%;background:linear-gradient(90deg,var(--green),var(--blue));border-radius:99px;transition:width .5s ease;width:0%}
+.npt{font-size:12px;color:var(--muted);font-weight:700;min-width:36px}
+.nav-creator{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--green-bg),var(--blue-bg));border:1px solid var(--border);border-radius:99px;padding:5px 14px}
+.nav-avatar{width:26px;height:26px;background:linear-gradient(135deg,var(--green),var(--blue));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff}
+.nav-creator span{font-size:11px;font-weight:600;color:var(--muted)}
+
+.app-body{display:flex;flex:1;overflow:hidden}
+
+.sidebar{width:230px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+.sb-sec{font-size:9px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--light);padding:8px 12px 4px}
+.sb-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--rs);cursor:pointer;transition:all .2s;font-size:13px;font-weight:600;color:var(--muted)}
+.sb-item:hover{background:var(--surface2);color:var(--text)}
+.sb-item.active{background:linear-gradient(135deg,var(--green-bg),var(--blue-bg));color:var(--blue);border:1px solid rgba(59,130,246,.15)}
+.sb-icon{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;background:var(--surface2);flex-shrink:0}
+.sb-item.active .sb-icon{background:linear-gradient(135deg,var(--green),var(--blue))}
+.sb-done{width:16px;height:16px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;font-size:9px;color:#fff;margin-left:auto;flex-shrink:0}
+
+.main{flex:1;overflow-y:auto}
+.page{display:none;padding:36px 44px;min-height:100%;animation:fadeUp .35s ease}
+.page.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:99px;border:none;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:700;font-size:13px;transition:all .2s}
+.btn-primary{background:linear-gradient(135deg,var(--green),var(--blue));color:#fff;box-shadow:0 4px 14px rgba(59,130,246,.3)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(59,130,246,.4)}
+.btn-secondary{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
+.btn-secondary:hover{background:var(--border);color:var(--text)}
+.btn-outline{background:transparent;color:var(--blue);border:2px solid var(--blue)}
+.btn-outline:hover{background:var(--blue);color:#fff}
+.btn-sm{padding:7px 14px;font-size:12px}
+.page-nav{display:flex;justify-content:space-between;align-items:center;margin-top:40px;padding-top:20px;border-top:1px solid var(--border)}
+
+.page-tag{display:inline-flex;align-items:center;gap:6px;padding:4px 14px;background:linear-gradient(135deg,var(--green-bg),var(--blue-bg));border:1px solid rgba(34,197,94,.3);border-radius:99px;font-size:11px;font-weight:700;color:var(--green-d);margin-bottom:14px}
+.page-title{font-family:'Cabinet Grotesk',sans-serif;font-size:32px;font-weight:800;line-height:1.2;margin-bottom:8px}
+.page-title span{color:var(--blue)}
+.page-sub{font-size:14px;color:var(--muted);line-height:1.7;margin-bottom:28px;max-width:700px}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:24px;box-shadow:var(--shadow);margin-bottom:22px;transition:box-shadow .2s}
+.card:hover{box-shadow:var(--shadow-lg)}
+.card-title{font-family:'Cabinet Grotesk',sans-serif;font-size:17px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{font-size:10px;font-weight:700;padding:3px 10px;border-radius:99px;color:#fff}
+.pill-green{background:var(--green)}.pill-blue{background:var(--blue)}.pill-teal{background:var(--teal)}
+.pill-orange{background:var(--orange)}.pill-purple{background:var(--purple)}.pill-red{background:var(--red)}
+
+.analogy{background:linear-gradient(135deg,var(--green-bg),var(--blue-bg));border:1px solid rgba(34,197,94,.2);border-left:4px solid var(--green);border-radius:var(--rs);padding:16px 20px;margin:16px 0;display:flex;gap:12px;align-items:flex-start}
+.analogy .em{font-size:24px;flex-shrink:0;line-height:1.2}
+.analogy p{font-size:13px;line-height:1.7;color:var(--text)}
+.analogy strong{color:var(--green-d)}
+
+.code-wrap{background:#0f172a;border-radius:var(--rs);overflow:hidden;margin:16px 0}
+.code-header{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:#1e293b;border-bottom:1px solid #334155}
+.dots{display:flex;gap:5px}
+.dots span{width:11px;height:11px;border-radius:50%}
+.dr{background:#ef4444}.dy{background:#f59e0b}.dg{background:#22c55e}
+.clang{font-size:11px;color:#64748b;font-family:'Fira Code',monospace}
+.cpybtn{font-size:11px;color:#64748b;background:none;border:none;cursor:pointer;font-family:'Nunito',sans-serif;transition:color .2s}
+.cpybtn:hover{color:#94a3b8}
+pre{padding:16px 20px;overflow-x:auto;font-family:'Fira Code',monospace;font-size:12.5px;line-height:1.8;color:#e2e8f0}
+.kw{color:#c084fc}.fn{color:#67e8f9}.st{color:#86efac}.cm{color:#475569;font-style:italic}.nm{color:#fbbf24}.op{color:#f472b6}
+
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin:16px 0}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+
+.info-box{background:var(--blue-bg);border:1px solid var(--blue-l);border-radius:var(--rs);padding:13px 16px;margin:12px 0;font-size:13px;color:var(--blue-d);line-height:1.6}
+.warn-box{background:var(--amber-bg);border:1px solid var(--amber-md);border-radius:var(--rs);padding:13px 16px;margin:12px 0;font-size:13px;color:#92400e;line-height:1.6}
+.success-box{background:var(--green-bg);border:1px solid var(--green-l);border-radius:var(--rs);padding:13px 16px;margin:12px 0;font-size:13px;color:var(--green-d);line-height:1.6}
+
+.table-wrap{border-radius:var(--rs);overflow:hidden;border:1px solid var(--border);margin:16px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:linear-gradient(135deg,var(--green-d),var(--blue-d));color:#fff;padding:11px 14px;text-align:left;font-family:'Cabinet Grotesk',sans-serif;font-weight:700}
+td{padding:11px 14px;border-bottom:1px solid var(--border);color:var(--text);line-height:1.5}
+td code{background:var(--surface2);padding:2px 6px;border-radius:4px;font-family:'Fira Code',monospace;font-size:11px}
+tr:nth-child(even) td{background:var(--surface2)}
+tr:hover td{background:var(--blue-bg)}
+
+.sl-row{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.sl-label{font-size:12px;font-weight:700;width:170px;color:var(--muted)}
+input[type=range]{flex:1;-webkit-appearance:none;height:7px;border-radius:99px;background:var(--border);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--blue));cursor:pointer;box-shadow:0 2px 8px rgba(59,130,246,.4)}
+.sl-val{font-family:'Fira Code',monospace;font-size:13px;font-weight:700;color:var(--blue);width:55px;text-align:right}
+
+/* METRIC CARD */
+.metric-hero{border-radius:var(--r);padding:24px 28px;margin-bottom:22px;position:relative;overflow:hidden}
+.metric-hero h2{font-family:'Cabinet Grotesk',sans-serif;font-size:22px;font-weight:800;margin-bottom:6px}
+.metric-hero .formula{font-family:'Fira Code',monospace;font-size:16px;padding:10px 16px;border-radius:var(--rs);margin:10px 0;display:inline-block;font-weight:600}
+.metric-hero p{font-size:13px;line-height:1.7;opacity:.9}
+
+/* METRIC STAT BOXES */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.stat-box{background:linear-gradient(135deg,#0f172a,#1e293b);border-radius:var(--rs);padding:16px;text-align:center}
+.stat-val{font-family:'Cabinet Grotesk',sans-serif;font-size:26px;font-weight:800;line-height:1;margin-bottom:4px}
+.stat-lbl{font-size:10px;color:rgba(255,255,255,.45);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+
+/* CANVAS CHART */
+.chart-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin:16px 0}
+.chart-toolbar{display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--border);background:var(--surface2);flex-wrap:wrap;align-items:center}
+.ctag{font-size:12px;font-weight:700;color:var(--muted);padding:4px 10px;background:var(--surface);border-radius:var(--rs)}
+.ctag span{color:var(--blue)}
+
+/* INTERACTIVE SCATTER */
+.scatter-controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.sc-btn{padding:8px 16px;border-radius:99px;border:2px solid var(--border);font-family:'Nunito',sans-serif;font-weight:700;font-size:12px;cursor:pointer;transition:all .2s;background:var(--surface);color:var(--muted)}
+.sc-btn:hover{border-color:var(--blue);color:var(--blue)}
+.sc-btn.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+/* QUIZ */
+.quiz-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:28px;box-shadow:var(--shadow)}
+.q-dots{display:flex;gap:7px;margin-bottom:22px}
+.qdot{width:10px;height:10px;border-radius:50%;background:var(--border);transition:all .3s}
+.qdot.done{background:var(--green)}.qdot.curr{background:var(--blue);transform:scale(1.35)}
+.q-num{font-size:11px;font-weight:700;color:var(--light);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.q-text{font-family:'Cabinet Grotesk',sans-serif;font-size:19px;font-weight:700;margin-bottom:22px;line-height:1.4}
+.q-opts{display:flex;flex-direction:column;gap:9px}
+.q-opt{display:flex;align-items:center;gap:12px;padding:13px 16px;border:2px solid var(--border);border-radius:var(--rs);cursor:pointer;transition:all .2s;font-weight:600;font-size:13px;font-family:'Nunito',sans-serif;background:var(--surface);text-align:left;width:100%}
+.q-opt:hover{border-color:var(--blue);background:var(--blue-bg)}
+.opt-l{width:28px;height:28px;flex-shrink:0;border-radius:8px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;transition:all .2s}
+.q-opt.correct{border-color:var(--green);background:var(--green-bg);color:var(--green-d);pointer-events:none}
+.q-opt.wrong{border-color:var(--red);background:var(--red-bg);color:#dc2626;pointer-events:none}
+.q-opt.correct .opt-l{background:var(--green);color:#fff}
+.q-opt.wrong .opt-l{background:var(--red);color:#fff}
+.q-opt.disabled{pointer-events:none;opacity:.45}
+.q-fb{margin-top:16px;padding:12px 15px;border-radius:var(--rs);font-size:12px;line-height:1.6;display:none}
+.q-fb.show{display:block}
+.fb-ok{background:var(--green-bg);border:1px solid var(--green-l);color:#166534}
+.fb-no{background:var(--red-bg);border:1px solid var(--red-md);color:#991b1b}
+.score-screen{text-align:center;padding:44px 0}
+.score-circle{width:150px;height:150px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--blue));display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 24px;box-shadow:0 12px 40px rgba(59,130,246,.35)}
+.sc-num{font-family:'Cabinet Grotesk',sans-serif;font-size:46px;font-weight:800;color:#fff;line-height:1}
+.sc-den{font-size:13px;color:rgba(255,255,255,.7);font-weight:600}
+
+.comp-wrap{text-align:center;padding:50px 0}
+.cel{font-size:72px;margin-bottom:18px;animation:bounce .7s infinite alternate;display:block}
+@keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-12px)}}
+.skills-grid{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:24px 0}
+.sk-tag{display:inline-flex;align-items:center;gap:5px;padding:7px 16px;border-radius:99px;font-weight:700;font-size:12px;background:var(--surface2);border:1px solid var(--border);box-shadow:var(--shadow);transition:all .2s}
+.sk-tag:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+
+.cf{position:fixed;width:9px;height:9px;border-radius:2px;top:-10px;animation:cfFall linear forwards;z-index:9999;pointer-events:none}
+@keyframes cfFall{to{transform:translateY(105vh) rotate(720deg);opacity:0}}
+
+/* HERO */
+.hero{background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 100%);border-radius:var(--r);padding:48px 44px;color:#fff;position:relative;overflow:hidden;margin-bottom:26px}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 80% 20%,rgba(34,197,94,.12),transparent 60%)}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(34,197,94,.2);border:1px solid rgba(34,197,94,.4);border-radius:99px;padding:5px 13px;font-size:11px;font-weight:700;color:var(--green-l);margin-bottom:16px;position:relative}
+.hero h1{font-family:'Cabinet Grotesk',sans-serif;font-size:38px;font-weight:800;line-height:1.15;margin-bottom:12px;position:relative}
+.hero h1 span{color:var(--green-l)}
+.hero p{font-size:14px;opacity:.8;max-width:560px;line-height:1.7;position:relative}
+.hero-chips{display:flex;gap:9px;margin-top:22px;flex-wrap:wrap;position:relative}
+.hero-chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:99px;padding:6px 14px;font-size:11px;font-weight:700;color:#fff}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <header style="display:flex;align-items:center;width:auto;">
+    <div class="logo-wrap">
+      <img src="logo.png" alt="HCL-GUVI" onerror="this.style.display='none';document.getElementById('lf').style.display='flex'">
+      <div id="lf" class="logo-fb" style="display:none;">🎓 HCL GUVI</div>
+    </div>
+  </header>
+  <div class="nav-div"></div>
+  <div class="nav-title">Regression <span>Evaluation Metrics</span></div>
+  <div class="npw">
+    <div class="npb"><div class="npf" id="progFill"></div></div>
+    <span class="npt" id="progTxt">0%</span>
+  </div>
+ 
+</nav>
+
+<div class="app-body">
+  <aside class="sidebar">
+    <div class="sb-sec">Sections</div>
+    <div class="sb-item active" id="nav0" onclick="goTo(0)"><div class="sb-icon">👋</div>Welcome</div>
+    <div class="sb-item" id="nav1" onclick="goTo(1)"><div class="sb-icon">🎮</div>Live Playground</div>
+    <div class="sb-sec">Core Metrics</div>
+    <div class="sb-item" id="nav2" onclick="goTo(2)"><div class="sb-icon" style="background:#fef2f2;font-size:12px">MAE</div>Mean Abs. Error</div>
+    <div class="sb-item" id="nav3" onclick="goTo(3)"><div class="sb-icon" style="background:#eff6ff;font-size:12px">MSE</div>Mean Sq. Error</div>
+    <div class="sb-item" id="nav4" onclick="goTo(4)"><div class="sb-icon" style="background:#f0fdf4;font-size:11px">RMSE</div>Root MSE</div>
+    <div class="sb-item" id="nav5" onclick="goTo(5)"><div class="sb-icon" style="background:#f5f3ff;font-size:12px">R²</div>R² Score</div>
+    <div class="sb-item" id="nav6" onclick="goTo(6)"><div class="sb-icon" style="background:#fff7ed;font-size:10px">Adj R²</div>Adj R² Score</div>
+    <div class="sb-item" id="nav7" onclick="goTo(7)"><div class="sb-icon" style="background:#f0fdfa;font-size:11px">MAPE</div>Mean Abs % Err</div>
+    <div class="sb-item" id="nav8" onclick="goTo(8)"><div class="sb-icon" style="background:#fdf2f8;font-size:12px">MedAE</div>Median Abs Err</div>
+    <div class="sb-sec">Advanced</div>
+    <div class="sb-item" id="nav9" onclick="goTo(9)"><div class="sb-icon">⚖️</div>When to Use What?</div>
+    <div class="sb-item" id="nav10" onclick="goTo(10)"><div class="sb-icon">🧠</div>Quiz</div>
+    <div class="sb-item" id="nav11" onclick="goTo(11)"><div class="sb-icon">🎉</div>Completion</div>
+  </aside>
+
+  <main class="main" id="mainEl">
+
+    <!-- PAGE 0: WELCOME -->
+    <div class="page active" id="page0">
+      <div class="hero">
+        <div class="hero-badge">📊 Supervised ML · Regression</div>
+        <h1>Regression <span>Evaluation Metrics</span></h1>
+        <p>Every number tells a different story. Learn what MAE, MSE, RMSE, R², Adjusted R², MAPE, and MedAE each reveal about your model — visually, interactively, and with real Python code.</p>
+        <div class="hero-chips">
+          <div class="hero-chip">📏 MAE</div><div class="hero-chip">📐 MSE</div>
+          <div class="hero-chip">🎯 RMSE</div><div class="hero-chip">📈 R²</div>
+          <div class="hero-chip">🔧 Adj R²</div><div class="hero-chip">% MAPE</div>
+          <div class="hero-chip">🔴 MedAE</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">💡 Why Do Metrics Matter?</div>
+        <p style="font-size:13px;color:var(--muted);line-height:1.8">A model with RMSE=10 on house prices could be excellent (if prices range ₹5L–₹200L) or terrible (if prices range ₹8L–₹12L). Choosing the wrong metric gives you a <strong>false sense of performance</strong>. Each metric measures a different aspect of model quality — and outliers, scale, units, and number of features all change which metric to trust.</p>
+        <div class="g3" style="margin-top:16px">
+          <div style="padding:16px;background:var(--red-bg);border:1px solid var(--red-md);border-radius:var(--rs)"><div style="font-weight:700;font-size:13px;color:#dc2626;margin-bottom:6px">❌ Using Only Accuracy</div><p style="font-size:12px;color:var(--muted);line-height:1.6">High R² doesn't mean low error. A model that explains 90% of variance could still have RMSE of ₹5L on a house price dataset.</p></div>
+          <div style="padding:16px;background:var(--amber-bg);border:1px solid var(--amber-md);border-radius:var(--rs)"><div style="font-weight:700;font-size:13px;color:#92400e;margin-bottom:6px">⚠️ Ignoring Outliers</div><p style="font-size:12px;color:var(--muted);line-height:1.6">MSE amplifies outlier errors. Your model might look great on 95% of data but fail catastrophically on 5% — something RMSE will reveal, MAE won't.</p></div>
+          <div style="padding:16px;background:var(--green-bg);border:1px solid var(--green-l);border-radius:var(--rs)"><div style="font-weight:700;font-size:13px;color:var(--green-d);margin-bottom:6px">✅ Right Metric = Right Action</div><p style="font-size:12px;color:var(--muted);line-height:1.6">Medical dosing? Use MAE (equal cost per error). Finance? RMSE (large errors catastrophic). Product demand? MAPE (relative %).</p></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🗺️ All 7 Metrics at a Glance</div>
+        <div class="table-wrap">
+          <table>
+            <tr><th>Metric</th><th>Formula</th><th>Range</th><th>Units</th><th>Outlier Sensitive?</th><th>Best For</th></tr>
+            <tr><td><strong style="color:#ef4444">MAE</strong></td><td>mean(|y − ŷ|)</td><td>0 → ∞</td><td>Same as y</td><td>No — robust</td><td>Median-like accuracy, robust comparison</td></tr>
+            <tr><td><strong style="color:#3b82f6">MSE</strong></td><td>mean((y − ŷ)²)</td><td>0 → ∞</td><td>y²</td><td>Yes — strongly</td><td>Optimisation objective, differentiable</td></tr>
+            <tr><td><strong style="color:#22c55e">RMSE</strong></td><td>√MSE</td><td>0 → ∞</td><td>Same as y</td><td>Yes — moderately</td><td>Penalising large errors, same units as y</td></tr>
+            <tr><td><strong style="color:#7c3aed">R²</strong></td><td>1 − SS_res/SS_tot</td><td>−∞ → 1</td><td>Unitless</td><td>Moderate</td><td>Model comparison, variance explained</td></tr>
+            <tr><td><strong style="color:#f97316">Adj R²</strong></td><td>1−(1−R²)·(n−1)/(n−p−1)</td><td>−∞ → 1</td><td>Unitless</td><td>Moderate</td><td>Multi-feature comparison, penalises extra features</td></tr>
+            <tr><td><strong style="color:#14b8a6">MAPE</strong></td><td>mean(|y−ŷ|/|y|)×100</td><td>0 → ∞ %</td><td>%</td><td>Yes (zeros!)</td><td>Relative error, cross-scale comparison</td></tr>
+            <tr><td><strong style="color:#ec4899">MedAE</strong></td><td>median(|y − ŷ|)</td><td>0 → ∞</td><td>Same as y</td><td>No — very robust</td><td>Highly skewed data, many outliers</td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="page-nav"><div></div><button class="btn btn-primary" onclick="goTo(1)">Start: Live Playground →</button></div>
+    </div>
+
+    <!-- PAGE 1: LIVE PLAYGROUND -->
+    <div class="page" id="page1">
+      <div class="page-tag">🎮 Interactive</div>
+      <h1 class="page-title">Live <span>Playground</span></h1>
+      <p class="page-sub">Click the chart to add/move data points. Toggle scenarios and watch ALL metrics update live. Feel how each metric responds differently to the same data changes.</p>
+
+      <div class="card">
+        <div class="card-title">📊 Interactive Scatter Plot <span class="pill pill-green">Click to add points!</span></div>
+        <div class="scatter-controls">
+          <button class="sc-btn active" onclick="setPgMode('add',this)">➕ Add Points</button>
+          <button class="sc-btn" onclick="setPgMode('clear',this)">🗑️ Clear All</button>
+          <button class="sc-btn" onclick="loadScenario('perfect')">✅ Perfect Fit</button>
+          <button class="sc-btn" onclick="loadScenario('good')">👍 Good Fit</button>
+          <button class="sc-btn" onclick="loadScenario('outlier')">🔴 With Outlier</button>
+          <button class="sc-btn" onclick="loadScenario('overfit')">🔥 Overfit</button>
+          <button class="sc-btn" onclick="loadScenario('underfit')">🤏 Underfit</button>
+          <button class="sc-btn" onclick="loadScenario('random')">🎲 Random</button>
+        </div>
+        <div class="chart-box" style="margin:0">
+          <canvas id="pgCanvas" height="340" style="cursor:crosshair;width:100%"></canvas>
+          <div class="chart-toolbar">
+            <div class="ctag">Points: <span id="pgPts">0</span></div>
+            <div class="ctag">Fit line: <span id="pgLine">—</span></div>
+          </div>
+        </div>
+        <div class="stat-grid" style="margin-top:14px">
+          <div class="stat-box"><div class="stat-val" style="color:#ef4444" id="pgMAE">—</div><div class="stat-lbl">MAE</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#3b82f6" id="pgMSE">—</div><div class="stat-lbl">MSE</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#22c55e" id="pgRMSE">—</div><div class="stat-lbl">RMSE</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#7c3aed" id="pgR2">—</div><div class="stat-lbl">R²</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#f97316" id="pgMAP">—</div><div class="stat-lbl">MAPE</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#ec4899" id="pgMed">—</div><div class="stat-lbl">MedAE</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#14b8a6" id="pgSS">—</div><div class="stat-lbl">SS_res</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#f59e0b" id="pgST">—</div><div class="stat-lbl">SS_tot</div></div>
+        </div>
+        <div id="pgInsight" style="margin-top:12px;padding:12px 16px;background:var(--surface2);border-radius:var(--rs);font-size:13px;color:var(--muted);min-height:40px"></div>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(0)">← Back</button><button class="btn btn-primary" onclick="goTo(2)">Next: MAE →</button></div>
+    </div>
+
+    <!-- PAGE 2: MAE -->
+    <div class="page" id="page2">
+      <div class="page-tag">📏 Metric 1</div>
+      <h1 class="page-title">Mean Absolute Error <span>(MAE)</span></h1>
+      <p class="page-sub">MAE measures the average size of prediction errors — treating all errors equally, regardless of direction. It's the most intuitive and human-readable regression metric.</p>
+
+      <div class="metric-hero" style="background:linear-gradient(135deg,#fef2f2,#fff1f2);border:2px solid #fca5a5">
+        <h2 style="color:#dc2626">📏 MAE Formula</h2>
+        <div class="formula" style="background:#fef2f2;color:#dc2626;border:1px solid #fca5a5">MAE = (1/n) × Σ |yᵢ − ŷᵢ|</div>
+        <p style="color:#7f1d1d">For each prediction, compute the absolute difference from actual. Average all those differences. <strong>Units same as y</strong> — if predicting salary in ₹, MAE is in ₹.</p>
+      </div>
+
+      <div class="analogy">
+        <div class="em">🏹</div>
+        <p>Imagine throwing darts at a board. MAE is the <strong>average distance</strong> from the bullseye across all throws. Miss by 5 cm or miss by -5 cm — both count equally as 5 cm. A perfectly consistent shooter has low MAE. An outlier throw far off target gets the same weight as any other throw.</p>
+      </div>
+
+      <!-- Visual explanation -->
+      <div class="card">
+        <div class="card-title">👁️ Visual: What MAE Measures <span class="pill pill-red">Interactive</span></div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Each red bar shows |y − ŷ| for one data point. MAE is the average height of all bars. Drag the slope slider to change the model:</p>
+        <div class="sl-row"><span class="sl-label">Model slope (β₁)</span><input type="range" id="maeSlope" min="0.2" max="2.0" value="1.0" step="0.05" oninput="drawMAEViz()"><span class="sl-val" id="maeSlopeV">1.00</span></div>
+        <div class="sl-row"><span class="sl-label">Model intercept (β₀)</span><input type="range" id="maeIntercept" min="-30" max="30" value="0" step="1" oninput="drawMAEViz()"><span class="sl-val" id="maeIntV">0</span></div>
+        <canvas id="maeCanvas" height="260" style="width:100%;border-radius:var(--rs);border:1px solid var(--border)"></canvas>
+        <div id="maeMetrics" class="stat-grid" style="grid-template-columns:repeat(3,1fr)">
+          <div class="stat-box"><div class="stat-val" style="color:#ef4444" id="maeVal">—</div><div class="stat-lbl">MAE</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#22c55e" id="maeRmse">—</div><div class="stat-lbl">RMSE (compare)</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#3b82f6" id="maePts">8</div><div class="stat-lbl">Data Points</div></div>
+        </div>
+      </div>
+
+      <!-- What changes MAE -->
+      <div class="card">
+        <div class="card-title">🔄 What Changes MAE?</div>
+        <div class="g2">
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--red);margin-bottom:8px">📈 MAE Increases When...</div>
+            <ul style="list-style:none;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--muted)">
+              <li>🔴 Model predictions are consistently far from actuals</li>
+              <li>🔴 More data points with large errors are added</li>
+              <li>🔴 The model is underfitting (high bias)</li>
+              <li>🔴 Wrong features used for prediction</li>
+              <li>🔴 Target variable has high inherent noise</li>
+            </ul>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--green-d);margin-bottom:8px">📉 MAE Decreases When...</div>
+            <ul style="list-style:none;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--muted)">
+              <li>✅ Model captures the true trend better</li>
+              <li>✅ Better features are added</li>
+              <li>✅ More training data is added</li>
+              <li>✅ Hyperparameter tuning is applied</li>
+              <li>✅ Data preprocessing (normalisation, outlier removal)</li>
+            </ul>
+          </div>
+        </div>
+        <div class="warn-box">⚠️ <strong>MAE is NOT sensitive to outliers.</strong> A single prediction off by 1000 units has the same proportional effect whether other errors are 1 or 500. This is a feature (robustness) and a bug (misses catastrophic failures).</div>
+      </div>
+
+      <!-- Outlier effect demo -->
+      <div class="card">
+        <div class="card-title">🔴 Outlier Effect: MAE vs RMSE <span class="pill pill-blue">See the Difference</span></div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Drag the outlier error size and see how MAE and RMSE respond differently:</p>
+        <div class="sl-row"><span class="sl-label">Outlier error magnitude</span><input type="range" id="outlierErr" min="1" max="100" value="20" oninput="drawOutlierEffect()"><span class="sl-val" id="outlierV">20</span></div>
+        <canvas id="outlierCanvas" height="180" style="width:100%;border-radius:var(--rs);border:1px solid var(--border)"></canvas>
+        <div id="outlierDesc" style="margin-top:8px;font-size:12px;color:var(--muted)"></div>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-header"><div class="dots"><span class="dr"></span><span class="dy"></span><span class="dg"></span></div><span class="clang">python — MAE</span><button class="cpybtn" onclick="cpyCode('cMAE',this)">📋 Copy</button></div>
+        <pre id="cMAE"><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> sklearn.metrics <span class="kw">import</span> mean_absolute_error
+
+y_true = np.array([<span class="nm">100</span>, <span class="nm">150</span>, <span class="nm">200</span>, <span class="nm">250</span>, <span class="nm">300</span>])
+y_pred = np.array([<span class="nm">110</span>, <span class="nm">140</span>, <span class="nm">210</span>, <span class="nm">240</span>, <span class="nm">290</span>])
+
+<span class="cm"># Manual calculation</span>
+mae_manual = np.<span class="fn">mean</span>(np.<span class="fn">abs</span>(y_true - y_pred))
+
+<span class="cm"># sklearn</span>
+mae_sklearn = <span class="fn">mean_absolute_error</span>(y_true, y_pred)
+
+<span class="fn">print</span>(<span class="st">f"MAE = {mae_manual:.2f}"</span>)  <span class="cm"># 10.0</span>
+
+<span class="cm"># Add an outlier — MAE changes linearly</span>
+y_pred_outlier = np.array([<span class="nm">110</span>, <span class="nm">140</span>, <span class="nm">210</span>, <span class="nm">240</span>, <span class="nm">400</span>])
+mae_with_outlier = <span class="fn">mean_absolute_error</span>(y_true, y_pred_outlier)
+<span class="fn">print</span>(<span class="st">f"MAE with outlier = {mae_with_outlier:.2f}"</span>)  <span class="cm"># 30.0</span>
+
+<span class="cm"># Interpretation: on average, predictions are 10 units off</span>
+<span class="cm"># If y = salary in ₹1000s, MAE=10 means off by ₹10,000 avg</span></pre>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(1)">← Playground</button><button class="btn btn-primary" onclick="goTo(3)">Next: MSE →</button></div>
+    </div>
+
+    <!-- PAGE 3: MSE -->
+    <div class="page" id="page3">
+      <div class="page-tag">📐 Metric 2</div>
+      <h1 class="page-title">Mean Squared Error <span>(MSE)</span></h1>
+      <p class="page-sub">MSE squares each error before averaging — making large errors count much more than small ones. It's the most common optimisation objective in machine learning.</p>
+
+      <div class="metric-hero" style="background:linear-gradient(135deg,#eff6ff,#f0f9ff);border:2px solid #93c5fd">
+        <h2 style="color:#1d4ed8">📐 MSE Formula</h2>
+        <div class="formula" style="background:#eff6ff;color:#1d4ed8;border:1px solid #93c5fd">MSE = (1/n) × Σ (yᵢ − ŷᵢ)²</div>
+        <p style="color:#1e3a5f">Squaring errors means: (1) all errors become positive, (2) larger errors get <strong>exponentially more weight</strong>. Units are y-squared — harder to interpret directly.</p>
+      </div>
+
+      <div class="analogy">
+        <div class="em">⚡</div>
+        <p>MSE is like a <strong>penalty system that gets exponentially harsher</strong>. Miss by 2 → penalty 4. Miss by 10 → penalty 100 (not 50!). This means MSE will sacrifice accuracy on many small errors to avoid one large error — which is exactly what you want for critical systems like bridge loads or drug dosages.</p>
+      </div>
+
+      <!-- MSE vs MAE visual -->
+      <div class="card">
+        <div class="card-title">🔬 MSE Penalty vs MAE Penalty <span class="pill pill-blue">Visual Comparison</span></div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px">See how MSE penalises large errors exponentially more than MAE. Move the error slider:</p>
+        <div class="sl-row"><span class="sl-label">Error magnitude</span><input type="range" id="mseErr" min="1" max="20" value="5" oninput="drawMSEPenalty()"><span class="sl-val" id="mseErrV">5</span></div>
+        <canvas id="mseCanvas" height="220" style="width:100%;border-radius:var(--rs);border:1px solid var(--border)"></canvas>
+        <div id="msePenaltyDesc" style="margin-top:8px;font-size:12px;color:var(--muted)"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔄 What Changes MSE?</div>
+        <div class="g2">
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--red);margin-bottom:8px">📈 MSE Increases When...</div>
+            <ul style="list-style:none;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--muted)">
+              <li>🔴 Any large error appears (MSE increases quadratically!)</li>
+              <li>🔴 Outlier predictions are off by a large margin</li>
+              <li>🔴 Model variance is high (overfitting)</li>
+              <li>🔴 Scale of the target variable increases</li>
+            </ul>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--green-d);margin-bottom:8px">⚠️ Key Properties</div>
+            <ul style="list-style:none;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--muted)">
+              <li>⚡ <strong>Differentiable everywhere</strong> → used as loss function</li>
+              <li>⚡ Always non-negative, MSE=0 means perfect fit</li>
+              <li>⚡ Units are y² (hard to interpret)</li>
+              <li>⚡ Use RMSE (√MSE) for interpretable units</li>
+              <li>⚡ More sensitive to outliers than MAE</li>
+            </ul>
+          </div>
+        </div>
+        <div class="info-box">💡 <strong>Why MSE for training?</strong> Because MSE is differentiable everywhere, gradient descent can compute ∂MSE/∂w directly. MAE's gradient is undefined at zero. MSE also has a nice closed-form OLS solution: β = (XᵀX)⁻¹Xᵀy.</div>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-header"><div class="dots"><span class="dr"></span><span class="dy"></span><span class="dg"></span></div><span class="clang">python — MSE</span><button class="cpybtn" onclick="cpyCode('cMSE',this)">📋 Copy</button></div>
+        <pre id="cMSE"><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> mean_squared_error
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+y_true = np.array([<span class="nm">100</span>, <span class="nm">150</span>, <span class="nm">200</span>, <span class="nm">250</span>, <span class="nm">300</span>])
+y_pred = np.array([<span class="nm">110</span>, <span class="nm">140</span>, <span class="nm">210</span>, <span class="nm">240</span>, <span class="nm">290</span>])
+
+mse = <span class="fn">mean_squared_error</span>(y_true, y_pred)
+<span class="fn">print</span>(<span class="st">f"MSE = {mse:.2f}"</span>)    <span class="cm"># 100.0</span>
+
+<span class="cm"># Notice: same data, add ONE big outlier</span>
+y_pred_out = np.array([<span class="nm">110</span>, <span class="nm">140</span>, <span class="nm">210</span>, <span class="nm">240</span>, <span class="nm">600</span>])  <span class="cm"># off by 300!</span>
+mse_out = <span class="fn">mean_squared_error</span>(y_true, y_pred_out)
+mae_out = np.<span class="fn">mean</span>(np.<span class="fn">abs</span>(y_true - y_pred_out))
+<span class="fn">print</span>(<span class="st">f"MSE with outlier = {mse_out:.1f}"</span>)  <span class="cm"># 18080.0 — explodes!</span>
+<span class="fn">print</span>(<span class="st">f"MAE with outlier = {mae_out:.1f}"</span>)  <span class="cm"># 68.0 — moderate increase</span>
+
+<span class="cm"># MSE scales as square of error: outlier (300)² = 90000 contribution</span></pre>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(2)">← MAE</button><button class="btn btn-primary" onclick="goTo(4)">Next: RMSE →</button></div>
+    </div>
+
+    <!-- PAGE 4: RMSE -->
+    <div class="page" id="page4">
+      <div class="page-tag">🎯 Metric 3</div>
+      <h1 class="page-title">Root Mean Squared Error <span>(RMSE)</span></h1>
+      <p class="page-sub">RMSE takes the square root of MSE — bringing the metric back to the same units as the target variable. It's the most widely reported regression metric: penalises large errors more than MAE, but is still interpretable.</p>
+
+      <div class="metric-hero" style="background:linear-gradient(135deg,#f0fdf4,#ecfdf5);border:2px solid #86efac">
+        <h2 style="color:#15803d">🎯 RMSE Formula</h2>
+        <div class="formula" style="background:#f0fdf4;color:#15803d;border:1px solid #86efac">RMSE = √[ (1/n) × Σ (yᵢ − ŷᵢ)² ] = √MSE</div>
+        <p style="color:#14532d">Same as MSE but square-rooted. Units = same as y. RMSE ≥ MAE always. They're equal only when all errors are equal in magnitude.</p>
+      </div>
+
+      <div class="analogy">
+        <div class="em">🌡️</div>
+        <p>RMSE is like measuring <strong>temperature deviation</strong>. If you predict daily temps and your RMSE = 2°C, it means your predictions are typically off by about 2 degrees — in the same unit as the thing you're measuring. This makes it easy to tell a client "our model is accurate within ~2°C on average."</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📊 RMSE vs MAE: The Gap Reveals Outliers <span class="pill pill-green">Interactive</span></div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px">The gap between RMSE and MAE tells you about the distribution of errors. Larger gap = more outliers or skewed errors.</p>
+        <div class="sl-row"><span class="sl-label">Number of outliers</span><input type="range" id="rmseOutN" min="0" max="5" value="0" step="1" oninput="drawRMSEViz()"><span class="sl-val" id="rmseOutNV">0</span></div>
+        <div class="sl-row"><span class="sl-label">Outlier magnitude</span><input type="range" id="rmseOutMag" min="5" max="100" value="30" oninput="drawRMSEViz()"><span class="sl-val" id="rmseOutMagV">30</span></div>
+        <canvas id="rmseCanvas" height="200" style="width:100%;border-radius:var(--rs);border:1px solid var(--border)"></canvas>
+        <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);margin-top:12px">
+          <div class="stat-box"><div class="stat-val" style="color:#ef4444" id="rmseMAE">—</div><div class="stat-lbl">MAE</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#22c55e" id="rmseRMSE">—</div><div class="stat-lbl">RMSE</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#f59e0b" id="rmseGap">—</div><div class="stat-lbl">RMSE − MAE (gap)</div></div>
+        </div>
+        <div id="rmseInsight" style="margin-top:10px;font-size:12px;color:var(--muted);padding:10px 14px;background:var(--surface2);border-radius:var(--rs)"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔄 Key Properties of RMSE</div>
+        <div class="g2">
+          <div>
+            <div style="font-size:13px;line-height:1.9;color:var(--muted)">
+              <p>📏 <strong>Same units as y</strong> — interpretable (₹, °C, kg...)</p>
+              <p>⚡ <strong>Penalises large errors more</strong> than MAE</p>
+              <p>📊 <strong>RMSE ≥ MAE</strong> always (due to convexity)</p>
+              <p>🔴 <strong>Sensitive to outliers</strong> but less than MSE</p>
+              <p>📈 <strong>Scale-dependent</strong> — can't compare across datasets</p>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:700;margin-bottom:8px;color:var(--text)">Diagnostic: RMSE vs MAE ratio</div>
+            <div style="font-family:'Fira Code',monospace;font-size:12px;background:var(--surface2);padding:14px;border-radius:var(--rs);line-height:2;border:1px solid var(--border)">
+              <span style="color:#ef4444">RMSE/MAE ≈ 1.0</span> → uniform errors<br>
+              <span style="color:#f59e0b">RMSE/MAE = 1.2–1.5</span> → some outliers<br>
+              <span style="color:#dc2626">RMSE/MAE &gt; 2.0</span> → heavy outliers!<br>
+              <span style="color:#22c55e">Rule: if RMSE&gt;&gt;MAE</span> → investigate<br>
+              <span style="color:#64748b">the largest residuals carefully</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-header"><div class="dots"><span class="dr"></span><span class="dy"></span><span class="dg"></span></div><span class="clang">python — RMSE</span><button class="cpybtn" onclick="cpyCode('cRMSE',this)">📋 Copy</button></div>
+        <pre id="cRMSE"><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> sklearn.metrics <span class="kw">import</span> mean_squared_error, mean_absolute_error
+
+y_true = np.array([<span class="nm">100</span>, <span class="nm">150</span>, <span class="nm">200</span>, <span class="nm">250</span>, <span class="nm">300</span>])
+y_pred = np.array([<span class="nm">110</span>, <span class="nm">140</span>, <span class="nm">210</span>, <span class="nm">240</span>, <span class="nm">290</span>])
+
+rmse = np.<span class="fn">sqrt</span>(<span class="fn">mean_squared_error</span>(y_true, y_pred))
+mae  = <span class="fn">mean_absolute_error</span>(y_true, y_pred)
+
+<span class="fn">print</span>(<span class="st">f"RMSE = {rmse:.2f}"</span>)         <span class="cm"># 10.0</span>
+<span class="fn">print</span>(<span class="st">f"MAE  = {mae:.2f}"</span>)          <span class="cm"># 10.0 (equal → uniform errors)</span>
+<span class="fn">print</span>(<span class="st">f"Ratio= {rmse/mae:.2f}"</span>)    <span class="cm"># 1.0</span>
+
+<span class="cm"># With non-uniform errors — ratio > 1</span>
+y_pred2 = np.array([<span class="nm">120</span>, <span class="nm">140</span>, <span class="nm">210</span>, <span class="nm">240</span>, <span class="nm">340</span>])  <span class="cm"># uneven errors</span>
+rmse2 = np.<span class="fn">sqrt</span>(<span class="fn">mean_squared_error</span>(y_true, y_pred2))
+mae2  = <span class="fn">mean_absolute_error</span>(y_true, y_pred2)
+<span class="fn">print</span>(<span class="st">f"RMSE/MAE = {rmse2/mae2:.2f}"</span>)  <span class="cm"># > 1 indicates outlier errors</span></pre>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(3)">← MSE</button><button class="btn btn-primary" onclick="goTo(5)">Next: R² →</button></div>
+    </div>
+
+    <!-- PAGE 5: R² -->
+    <div class="page" id="page5">
+      <div class="page-tag">📈 Metric 4</div>
+      <h1 class="page-title">R² Score<span>(R²)</span></h1>
+      <p class="page-sub">R² tells you what <strong>proportion of variance</strong> in the target variable your model explains. It's scale-independent — the same regardless of whether you predict salaries in rupees or thousands of rupees.</p>
+
+      <div class="metric-hero" style="background:linear-gradient(135deg,#f5f3ff,#ede9fe);border:2px solid #c4b5fd">
+        <h2 style="color:#5b21b6">📈 R² Formula</h2>
+        <div class="formula" style="background:#f5f3ff;color:#5b21b6;border:1px solid #c4b5fd">R² = 1 − SS_res / SS_tot</div>
+        <p style="color:#3b0764;margin-top:8px">SS_res = Σ(yᵢ − ŷᵢ)² &nbsp;|&nbsp; SS_tot = Σ(yᵢ − ȳ)²<br>SS_tot is what a "predict the mean" baseline model would produce. R² measures how much better you do than that baseline.</p>
+      </div>
+
+      <div class="analogy">
+        <div class="em">📊</div>
+        <p>Imagine the target variable (salary) has a spread. If you just predicted everyone's salary as the <strong>mean salary</strong>, you'd get a certain total error (SS_tot). R² measures: <strong>"How much of that error did my model eliminate?"</strong> R²=0.85 means you reduced unexplained variance by 85% vs the mean baseline. R²=0 means your model is no better than always predicting the mean!</p>
+      </div>
+
+      <!-- R² visual decomposition -->
+      <div class="card">
+        <div class="card-title">🔍 R² Decomposition: SS_res vs SS_tot <span class="pill pill-purple">Interactive</span></div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px">See how SS_res (model error) and SS_tot (total variance) relate. The ratio determines R²:</p>
+        <div class="sl-row"><span class="sl-label">Model quality</span><input type="range" id="r2Quality" min="0.05" max="0.99" value="0.75" step="0.01" oninput="drawR2Viz()"><span class="sl-val" id="r2QualV">0.75</span></div>
+        <canvas id="r2Canvas" height="260" style="width:100%;border-radius:var(--rs);border:1px solid var(--border)"></canvas>
+        <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);margin-top:12px">
+          <div class="stat-box"><div class="stat-val" style="color:#7c3aed" id="r2Val">—</div><div class="stat-lbl">R²</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#22c55e" id="r2SS_res">—</div><div class="stat-lbl">SS_res</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#3b82f6" id="r2SS_tot">—</div><div class="stat-lbl">SS_tot</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#f59e0b" id="r2Interpret">—</div><div class="stat-lbl">Interpretation</div></div>
+        </div>
+      </div>
+
+      <!-- Negative R² explanation -->
+      <div class="card">
+        <div class="card-title">⚠️ Can R² Be Negative?</div>
+        <div class="g2">
+          <div>
+            <p style="font-size:13px;color:var(--muted);line-height:1.7">Yes! R² can be <strong>negative</strong> (even −∞) if your model is worse than just predicting the mean. This happens when:</p>
+            <ul style="list-style:none;margin-top:8px;display:flex;flex-direction:column;gap:7px;font-size:13px;color:var(--muted)">
+              <li>🔴 Model is applied to completely different data (train/test split error)</li>
+              <li>🔴 Model predictions are systematically wrong</li>
+              <li>🔴 Severe overfitting — memorised training set</li>
+              <li>🔴 Wrong model family (linear on circular data)</li>
+            </ul>
+            <div class="warn-box" style="margin-top:10px">⚠️ <strong>R² is NOT a percentage of accuracy!</strong> R²=0.80 does NOT mean "80% accurate predictions." It means your model explains 80% of the variance in y.</div>
+          </div>
+          <div>
+            <div style="font-family:'Fira Code',monospace;font-size:12px;background:var(--surface2);padding:14px;border-radius:var(--rs);line-height:2;border:1px solid var(--border)">
+              <span style="color:#22c55e">R² = 1.0</span> → Perfect model<br>
+              <span style="color:#22c55e">R² = 0.9</span> → Excellent<br>
+              <span style="color:#86efac">R² = 0.7</span> → Good<br>
+              <span style="color:#f59e0b">R² = 0.5</span> → Moderate<br>
+              <span style="color:#ef4444">R² = 0.0</span> → Useless (= predict mean)<br>
+              <span style="color:#dc2626">R² &lt; 0</span> → Worse than mean!<br><br>
+              <span style="color:#64748b"># Context matters:</span><br>
+              <span style="color:#64748b"># R²=0.3 in finance may be great</span><br>
+              <span style="color:#64748b"># R²=0.95 in physics may be expected</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-header"><div class="dots"><span class="dr"></span><span class="dy"></span><span class="dg"></span></div><span class="clang">python — R²</span><button class="cpybtn" onclick="cpyCode('cR2',this)">📋 Copy</button></div>
+        <pre id="cR2"><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> r2_score
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+y_true = np.array([<span class="nm">100</span>, <span class="nm">150</span>, <span class="nm">200</span>, <span class="nm">250</span>, <span class="nm">300</span>])
+y_pred = np.array([<span class="nm">110</span>, <span class="nm">140</span>, <span class="nm">210</span>, <span class="nm">240</span>, <span class="nm">290</span>])
+
+r2 = <span class="fn">r2_score</span>(y_true, y_pred)
+<span class="fn">print</span>(<span class="st">f"R² = {r2:.4f}"</span>)   <span class="cm"># 0.9900</span>
+
+<span class="cm"># Manual calculation</span>
+y_mean  = np.<span class="fn">mean</span>(y_true)
+ss_res  = np.<span class="fn">sum</span>((y_true - y_pred)**<span class="nm">2</span>)
+ss_tot  = np.<span class="fn">sum</span>((y_true - y_mean)**<span class="nm">2</span>)
+r2_manual = <span class="nm">1</span> - ss_res/ss_tot
+<span class="fn">print</span>(<span class="st">f"SS_res = {ss_res}, SS_tot = {ss_tot}"</span>)
+
+<span class="cm"># Negative R² — worse than baseline!</span>
+y_pred_bad = np.array([<span class="nm">300</span>, <span class="nm">250</span>, <span class="nm">200</span>, <span class="nm">150</span>, <span class="nm">100</span>])  <span class="cm"># reversed!</span>
+<span class="fn">print</span>(<span class="st">f"R² (bad model) = {r2_score(y_true, y_pred_bad):.4f}"</span>)  <span class="cm"># -3.0</span>
+
+<span class="cm"># Predicting mean: R² = 0</span>
+y_mean_pred = np.<span class="fn">full_like</span>(y_true, y_mean, dtype=<span class="fn">float</span>)
+<span class="fn">print</span>(<span class="st">f"R² (mean pred) = {r2_score(y_true, y_mean_pred):.4f}"</span>)  <span class="cm"># 0.0</span></pre>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(4)">← RMSE</button><button class="btn btn-primary" onclick="goTo(6)">Next: Adjusted R² →</button></div>
+    </div>
+
+    <!-- PAGE 6: ADJUSTED R² -->
+    <div class="page" id="page6">
+      <div class="page-tag">🔧 Metric 5</div>
+      <h1 class="page-title">Adjusted <span>R²</span></h1>
+      <p class="page-sub">R² always increases (or stays the same) when you add more features — even if those features are useless. Adjusted R² corrects this by penalising for adding features that don't improve the model enough.</p>
+
+      <div class="metric-hero" style="background:linear-gradient(135deg,var(--orange-bg),#fef9c3);border:2px solid #fdba74">
+        <h2 style="color:#c2410c">🔧 Adjusted R² Formula</h2>
+        <div class="formula" style="background:var(--orange-bg);color:#c2410c;border:1px solid #fdba74">Adj R² = 1 − (1 − R²) × (n − 1) / (n − p − 1)</div>
+        <p style="color:#7c2d12">n = number of samples &nbsp;|&nbsp; p = number of features<br>As p increases without real gain, Adj R² <strong>decreases</strong>. Only increases when a new feature genuinely improves the model.</p>
+      </div>
+
+      <div class="analogy">
+        <div class="em">⚖️</div>
+        <p>R² is a biased judge that always praises you for adding more features. Adjusted R² is the <strong>fair judge</strong> — it only gives credit if the new feature earns its keep. Add 10 random features? R² goes up but Adjusted R² goes down. Add 1 genuinely useful feature? Both go up.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📊 R² vs Adjusted R² as Features Increase <span class="pill pill-orange">Interactive</span></div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px">See what happens to R² and Adjusted R² as you add more features (some useful, some random noise):</p>
+        <div class="sl-row"><span class="sl-label">Number of features (p)</span><input type="range" id="adjP" min="1" max="20" value="3" step="1" oninput="drawAdjR2()"><span class="sl-val" id="adjPV">3</span></div>
+        <div class="sl-row"><span class="sl-label">Sample size (n)</span><input type="range" id="adjN" min="20" max="500" value="100" step="10" oninput="drawAdjR2()"><span class="sl-val" id="adjNV">100</span></div>
+        <canvas id="adjR2Canvas" height="220" style="width:100%;border-radius:var(--rs);border:1px solid var(--border)"></canvas>
+        <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);margin-top:12px">
+          <div class="stat-box"><div class="stat-val" style="color:#7c3aed" id="adjR2Val">—</div><div class="stat-lbl">R²</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#f97316" id="adjAdjR2">—</div><div class="stat-lbl">Adj R²</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#22c55e" id="adjDiff">—</div><div class="stat-lbl">R² − Adj R²</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#f59e0b" id="adjVerdict">—</div><div class="stat-lbl">Verdict</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔄 When to Use Adjusted R² vs R²</div>
+        <div class="table-wrap">
+          <table>
+            <tr><th>Situation</th><th>Use R²?</th><th>Use Adj R²?</th><th>Why</th></tr>
+            <tr><td>Simple linear regression (1 feature)</td><td>✅ Yes</td><td>Same result</td><td>No correction needed with 1 feature</td></tr>
+            <tr><td>Comparing models with different # features</td><td>❌ No</td><td>✅ Yes</td><td>R² will always favour more features, even random ones</td></tr>
+            <tr><td>Reporting model performance</td><td>✅ Yes</td><td>✅ Also report</td><td>Both together give full picture</td></tr>
+            <tr><td>Feature selection (add/remove feature)</td><td>❌ Misleading</td><td>✅ Yes</td><td>Adj R² penalises useless features</td></tr>
+            <tr><td>Cross-validation already applied</td><td>✅ Fine</td><td>✅ Fine</td><td>CV already corrects for overfitting</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-header"><div class="dots"><span class="dr"></span><span class="dy"></span><span class="dg"></span></div><span class="clang">python — Adjusted R²</span><button class="cpybtn" onclick="cpyCode('cAdjR2',this)">📋 Copy</button></div>
+        <pre id="cAdjR2"><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> r2_score
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="kw">def</span> <span class="fn">adjusted_r2</span>(y_true, y_pred, n_features):
+    n = <span class="fn">len</span>(y_true)
+    r2 = <span class="fn">r2_score</span>(y_true, y_pred)
+    adj_r2 = <span class="nm">1</span> - (<span class="nm">1</span> - r2) * (n - <span class="nm">1</span>) / (n - n_features - <span class="nm">1</span>)
+    <span class="kw">return</span> r2, adj_r2
+
+<span class="cm"># Example: 100 samples</span>
+y_true = np.random.<span class="fn">randn</span>(<span class="nm">100</span>) * <span class="nm">10</span> + <span class="nm">50</span>
+y_pred = y_true + np.random.<span class="fn">randn</span>(<span class="nm">100</span>) * <span class="nm">3</span>  <span class="cm"># good model</span>
+
+<span class="kw">for</span> p <span class="kw">in</span> [<span class="nm">1</span>, <span class="nm">5</span>, <span class="nm">10</span>, <span class="nm">20</span>, <span class="nm">50</span>]:
+    r2, adj = <span class="fn">adjusted_r2</span>(y_true, y_pred, p)
+    <span class="fn">print</span>(<span class="st">f"p={p:2d}: R²={r2:.4f}  Adj R²={adj:.4f}  diff={r2-adj:.4f}"</span>)
+
+<span class="cm"># p= 1: R²=0.9100  Adj R²=0.9091  diff=0.0009
+# p= 5: R²=0.9100  Adj R²=0.9055  diff=0.0045
+# p=50: R²=0.9100  Adj R²=0.8583  diff=0.0517 ← big gap!</span></pre>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(5)">← R²</button><button class="btn btn-primary" onclick="goTo(7)">Next: MAPE →</button></div>
+    </div>
+
+    <!-- PAGE 7: MAPE -->
+    <div class="page" id="page7">
+      <div class="page-tag">% Metric 6</div>
+      <h1 class="page-title">Mean Absolute Percentage Error <span>(MAPE)</span></h1>
+      <p class="page-sub">MAPE expresses errors as a <strong>percentage of actual values</strong> — making it scale-independent and easy to communicate to non-technical stakeholders: "Our forecasts are off by X% on average."</p>
+
+      <div class="metric-hero" style="background:linear-gradient(135deg,var(--teal-bg),#ecfdf5);border:2px solid #5eead4">
+        <h2 style="color:#0f766e">% MAPE Formula</h2>
+        <div class="formula" style="background:var(--teal-bg);color:#0f766e;border:1px solid #5eead4">MAPE = (100/n) × Σ |yᵢ − ŷᵢ| / |yᵢ|</div>
+        <p style="color:#134e4a">Divides each absolute error by the actual value, giving a relative error percentage. A MAPE of 10% means you are off by ~10% of the true value on average.</p>
+      </div>
+
+      <div class="analogy">
+        <div class="em">📦</div>
+        <p>A supply chain manager doesn't care if demand is off by "100 units" — they care if it's off by <strong>"5% of expected demand."</strong> MAPE speaks this language perfectly. Predicting sales of 1000 units but actual is 950? Error = 5%. This scales naturally across products of different sizes.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚠️ MAPE Pitfalls <span class="pill pill-red">Critical to Know</span></div>
+        <div class="g2">
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--red);margin-bottom:8px">🚨 Problem 1: Zero actual values</div>
+            <p style="font-size:12px;color:var(--muted);line-height:1.7">If yᵢ = 0 anywhere, MAPE is undefined (division by zero!). Common in demand forecasting when some items have zero sales in certain periods.</p>
+            <div style="font-family:'Fira Code',monospace;font-size:11px;background:var(--surface2);padding:8px 12px;border-radius:6px;margin-top:8px">y_true = [100, 0, 200]  ← MAPE = ∞ 💥</div>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--amber);margin-bottom:8px">⚠️ Problem 2: Asymmetric penalty</div>
+            <p style="font-size:12px;color:var(--muted);line-height:1.7">MAPE penalises over-predictions less than under-predictions. Predict 150 when actual is 100: MAPE = 50%. Predict 50 when actual is 100: MAPE = 50% — same! But predicting 200 vs actual 100: only 100% not 200%.</p>
+          </div>
+        </div>
+        <div class="info-box">💡 <strong>Alternatives to MAPE:</strong> SMAPE (symmetric MAPE) fixes asymmetry. WMAPE (weighted MAPE) weights by volume. RMSPE = root mean squared percentage error for heavier outlier penalty.</div>
+      </div>
+
+      <!-- MAPE interactive -->
+      <div class="card">
+        <div class="card-title">📊 MAPE vs MAE: Scale Independence <span class="pill pill-teal">Interactive</span></div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Both models have the same absolute errors — but MAPE reveals which is relatively better:</p>
+        <div class="sl-row"><span class="sl-label">Scale of dataset 1 (ȳ)</span><input type="range" id="mapeScale1" min="10" max="1000" value="100" step="10" oninput="drawMAPEViz()"><span class="sl-val" id="mapeS1V">100</span></div>
+        <div class="sl-row"><span class="sl-label">Scale of dataset 2 (ȳ)</span><input type="range" id="mapeScale2" min="10" max="1000" value="500" step="10" oninput="drawMAPEViz()"><span class="sl-val" id="mapeS2V">500</span></div>
+        <div class="sl-row"><span class="sl-label">Absolute error (same for both)</span><input type="range" id="mapeAbsErr" min="1" max="100" value="20" oninput="drawMAPEViz()"><span class="sl-val" id="mapeAbsV">20</span></div>
+        <canvas id="mapeCanvas" height="180" style="width:100%;border-radius:var(--rs);border:1px solid var(--border)"></canvas>
+        <div id="mapeDesc" style="margin-top:8px;font-size:12px;color:var(--muted)"></div>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-header"><div class="dots"><span class="dr"></span><span class="dy"></span><span class="dg"></span></div><span class="clang">python — MAPE &amp; SMAPE</span><button class="cpybtn" onclick="cpyCode('cMAPE',this)">📋 Copy</button></div>
+        <pre id="cMAPE"><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> sklearn.metrics <span class="kw">import</span> mean_absolute_percentage_error
+
+y_true = np.array([<span class="nm">100</span>, <span class="nm">150</span>, <span class="nm">200</span>, <span class="nm">250</span>, <span class="nm">300</span>])
+y_pred = np.array([<span class="nm">110</span>, <span class="nm">140</span>, <span class="nm">210</span>, <span class="nm">240</span>, <span class="nm">290</span>])
+
+mape = <span class="fn">mean_absolute_percentage_error</span>(y_true, y_pred) * <span class="nm">100</span>
+<span class="fn">print</span>(<span class="st">f"MAPE = {mape:.2f}%"</span>)    <span class="cm"># ~5.0%</span>
+
+<span class="cm"># Manual MAPE</span>
+mape_manual = np.<span class="fn">mean</span>(np.<span class="fn">abs</span>((y_true - y_pred)/y_true)) * <span class="nm">100</span>
+
+<span class="cm"># SMAPE — symmetric, avoids zero-division issues</span>
+<span class="kw">def</span> <span class="fn">smape</span>(actual, pred):
+    denom = (np.<span class="fn">abs</span>(actual) + np.<span class="fn">abs</span>(pred)) / <span class="nm">2</span>
+    <span class="kw">return</span> np.<span class="fn">mean</span>(np.<span class="fn">abs</span>(actual - pred) / denom) * <span class="nm">100</span>
+
+<span class="fn">print</span>(<span class="st">f"SMAPE = {smape(y_true, y_pred):.2f}%"</span>)
+
+<span class="cm"># MAPE fails with zeros:</span>
+<span class="kw">try</span>:
+    mape_zero = <span class="fn">mean_absolute_percentage_error</span>([<span class="nm">0</span>,<span class="nm">10</span>], [<span class="nm">1</span>,<span class="nm">11</span>])
+<span class="kw">except</span>:
+    <span class="fn">print</span>(<span class="st">"Warning: zero in y_true → use SMAPE instead!"</span>)</pre>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(6)">← Adj R²</button><button class="btn btn-primary" onclick="goTo(8)">Next: Median AE →</button></div>
+    </div>
+
+    <!-- PAGE 8: MedAE -->
+    <div class="page" id="page8">
+      <div class="page-tag">🔴 Metric 7</div>
+      <h1 class="page-title">Median Absolute Error <span>(MedAE)</span></h1>
+      <p class="page-sub">MedAE uses the <strong>median</strong> instead of mean of absolute errors — making it the most outlier-robust regression metric. Even 49% of your predictions can be wildly wrong and MedAE won't notice!</p>
+
+      <div class="metric-hero" style="background:linear-gradient(135deg,#fdf2f8,#fce7f3);border:2px solid #f9a8d4">
+        <h2 style="color:#9d174d">🔴 MedAE Formula</h2>
+        <div class="formula" style="background:#fdf2f8;color:#9d174d;border:1px solid #f9a8d4">MedAE = median( |y₁−ŷ₁|, |y₂−ŷ₂|, ..., |yₙ−ŷₙ| )</div>
+        <p style="color:#831843">Sort all absolute errors. Take the middle value. Unaffected by how extreme the tails are. <strong>Same units as y</strong> — easy to interpret.</p>
+      </div>
+
+      <div class="analogy">
+        <div class="em">🏠</div>
+        <p>In a neighbourhood, 9 houses sell for ₹50L–₹80L and one billionaire's mansion sells for ₹500 Cr. The <strong>median</strong> house price ignores that outlier completely. MedAE works the same way — your typical prediction error, immune to extreme mispredictions.</p>
+      </div>
+
+      <!-- MedAE vs MAE comparison -->
+      <div class="card">
+        <div class="card-title">🔴 MedAE vs MAE: Outlier Robustness <span class="pill pill-pink">Interactive</span></div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Slide to add extreme outliers and watch how MedAE stays stable while MAE explodes:</p>
+        <div class="sl-row"><span class="sl-label">Outlier prediction error</span><input type="range" id="medaeOutErr" min="5" max="500" value="20" oninput="drawMedAEViz()"><span class="sl-val" id="medaeOutV">20</span></div>
+        <canvas id="medaeCanvas" height="220" style="width:100%;border-radius:var(--rs);border:1px solid var(--border)"></canvas>
+        <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);margin-top:12px">
+          <div class="stat-box"><div class="stat-val" style="color:#ef4444" id="medaeMAE">—</div><div class="stat-lbl">MAE</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#ec4899" id="medaeMED">—</div><div class="stat-lbl">MedAE</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#f59e0b" id="medaeRatio">—</div><div class="stat-lbl">MAE / MedAE ratio</div></div>
+        </div>
+        <div id="medaeInsight" style="margin-top:10px;font-size:12px;color:var(--muted);padding:10px 14px;background:var(--surface2);border-radius:var(--rs)"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔄 When to Use MedAE</div>
+        <div class="g2">
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--green-d);margin-bottom:8px">✅ Use MedAE When...</div>
+            <ul style="list-style:none;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--muted)">
+              <li>🎯 Your data has heavy-tailed distribution or many outliers</li>
+              <li>🎯 Some predictions are expected to be extremely wrong</li>
+              <li>🎯 You care about "typical" performance not worst-case</li>
+              <li>🎯 Real estate, income, insurance claim prediction</li>
+              <li>🎯 Robustness to data labelling errors</li>
+            </ul>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--red);margin-bottom:8px">❌ Avoid MedAE When...</div>
+            <ul style="list-style:none;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--muted)">
+              <li>🔴 Large errors are catastrophic (bridge loads, drug dosing)</li>
+              <li>🔴 You need a differentiable loss function for training</li>
+              <li>🔴 All predictions matter equally (no tolerance for outliers)</li>
+              <li>🔴 Comparing across very different models</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-header"><div class="dots"><span class="dr"></span><span class="dy"></span><span class="dg"></span></div><span class="clang">python — MedAE</span><button class="cpybtn" onclick="cpyCode('cMedAE',this)">📋 Copy</button></div>
+        <pre id="cMedAE"><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> median_absolute_error, mean_absolute_error
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="cm"># Normal predictions</span>
+y_true = np.array([<span class="nm">100</span>, <span class="nm">150</span>, <span class="nm">200</span>, <span class="nm">250</span>, <span class="nm">300</span>])
+y_pred = np.array([<span class="nm">108</span>, <span class="nm">145</span>, <span class="nm">205</span>, <span class="nm">248</span>, <span class="nm">295</span>])
+
+mae   = <span class="fn">mean_absolute_error</span>(y_true, y_pred)
+medae = <span class="fn">median_absolute_error</span>(y_true, y_pred)
+<span class="fn">print</span>(<span class="st">f"MAE   = {mae:.2f}"</span>)    <span class="cm"># 5.20</span>
+<span class="fn">print</span>(<span class="st">f"MedAE = {medae:.2f}"</span>)  <span class="cm"># 5.00</span>
+
+<span class="cm"># One outlier prediction — MAE jumps, MedAE barely changes!</span>
+y_pred_out = np.array([<span class="nm">108</span>, <span class="nm">145</span>, <span class="nm">205</span>, <span class="nm">248</span>, <span class="nm">700</span>])  <span class="cm"># last is very wrong</span>
+mae_out   = <span class="fn">mean_absolute_error</span>(y_true, y_pred_out)
+medae_out = <span class="fn">median_absolute_error</span>(y_true, y_pred_out)
+<span class="fn">print</span>(<span class="st">f"MAE   (outlier) = {mae_out:.2f}"</span>)    <span class="cm"># 84.20 — jumped!</span>
+<span class="fn">print</span>(<span class="st">f"MedAE (outlier) = {medae_out:.2f}"</span>)  <span class="cm"># 5.00  — unchanged!</span>
+
+<span class="cm"># Manual MedAE</span>
+errors = np.<span class="fn">abs</span>(y_true - y_pred)
+medae_manual = np.<span class="fn">median</span>(errors)</pre>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(7)">← MAPE</button><button class="btn btn-primary" onclick="goTo(9)">Next: When to Use What? →</button></div>
+    </div>
+
+    <!-- PAGE 9: WHEN TO USE WHAT -->
+    <div class="page" id="page9">
+      <div class="page-tag">⚖️ Decision Guide</div>
+      <h1 class="page-title">When to Use <span>Which Metric?</span></h1>
+      <p class="page-sub">This is the most practical question in regression evaluation. The right metric depends on your data, business context, and what errors cost you most.</p>
+
+      <!-- Decision flowchart simulator -->
+      <div class="card">
+        <div class="card-title">🌳 Interactive Decision Guide <span class="pill pill-blue">Answer Questions</span></div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:16px">Answer the questions below and get a recommended metric for your use case:</p>
+        <div id="decisionQuiz" style="display:flex;flex-direction:column;gap:12px">
+          <div style="padding:14px 18px;background:var(--surface2);border-radius:var(--rs);border:1px solid var(--border)">
+            <div style="font-weight:700;font-size:13px;margin-bottom:10px">Q1: Are there outliers in your target variable?</div>
+            <div style="display:flex;gap:10px">
+              <button class="sc-btn" onclick="dqAnswer(1,'yes')">Yes — significant outliers</button>
+              <button class="sc-btn" onclick="dqAnswer(1,'no')">No — roughly normal distribution</button>
+            </div>
+          </div>
+          <div id="dq2" style="display:none;padding:14px 18px;background:var(--surface2);border-radius:var(--rs);border:1px solid var(--border)">
+            <div style="font-weight:700;font-size:13px;margin-bottom:10px">Q2: Do you need to compare across different scales/datasets?</div>
+            <div style="display:flex;gap:10px">
+              <button class="sc-btn" onclick="dqAnswer(2,'yes')">Yes — comparing across products/categories</button>
+              <button class="sc-btn" onclick="dqAnswer(2,'no')">No — single dataset, same scale</button>
+            </div>
+          </div>
+          <div id="dq3" style="display:none;padding:14px 18px;background:var(--surface2);border-radius:var(--rs);border:1px solid var(--border)">
+            <div style="font-weight:700;font-size:13px;margin-bottom:10px">Q3: Are large prediction errors catastrophic (vs just annoying)?</div>
+            <div style="display:flex;gap:10px">
+              <button class="sc-btn" onclick="dqAnswer(3,'yes')">Yes — large errors must be penalised heavily</button>
+              <button class="sc-btn" onclick="dqAnswer(3,'no')">No — all errors cost equally</button>
+            </div>
+          </div>
+          <div id="dq4" style="display:none;padding:14px 18px;background:var(--surface2);border-radius:var(--rs);border:1px solid var(--border)">
+            <div style="font-weight:700;font-size:13px;margin-bottom:10px">Q4: Are you comparing models with different numbers of features?</div>
+            <div style="display:flex;gap:10px">
+              <button class="sc-btn" onclick="dqAnswer(4,'yes')">Yes — feature selection task</button>
+              <button class="sc-btn" onclick="dqAnswer(4,'no')">No — same features throughout</button>
+            </div>
+          </div>
+          <div id="dqResult" style="display:none;padding:18px 22px;border-radius:var(--rs);border:2px solid var(--green-l);background:var(--green-bg)">
+          </div>
+          <button id="dqReset" onclick="resetDQ()" style="display:none" class="btn btn-secondary btn-sm">🔄 Start Over</button>
+        </div>
+      </div>
+
+      <!-- Full comparison -->
+      <div class="card">
+        <div class="card-title">📋 Complete Metric Selection Guide</div>
+        <div class="table-wrap">
+          <table>
+            <tr><th>Use Case</th><th>Recommended Metric</th><th>Why</th></tr>
+            <tr><td>House price prediction</td><td><strong style="color:#22c55e">RMSE</strong></td><td>Same units as prices, penalises large errors (off by ₹50L is much worse than off by ₹5L)</td></tr>
+            <tr><td>Demand forecasting across products</td><td><strong style="color:#14b8a6">MAPE</strong></td><td>Relative % errors make sense across products with different sale volumes</td></tr>
+            <tr><td>Medical dosage prediction</td><td><strong style="color:#22c55e">RMSE</strong> + <strong style="color:#ef4444">MAE</strong></td><td>Both needed: RMSE flags dangerous outlier errors, MAE shows typical deviation</td></tr>
+            <tr><td>Income/salary prediction (skewed)</td><td><strong style="color:#ec4899">MedAE</strong></td><td>Salary distributions are heavily right-skewed, median is more representative</td></tr>
+            <tr><td>Comparing multiple regression models</td><td><strong style="color:#7c3aed">R²</strong> or <strong style="color:#f97316">Adj R²</strong></td><td>Scale-independent comparison. Adj R² if different feature counts</td></tr>
+            <tr><td>Production monitoring (real-time)</td><td><strong style="color:#ef4444">MAE</strong></td><td>Simple, interpretable, stable — easy to set alert thresholds</td></tr>
+            <tr><td>Loss function during training</td><td><strong style="color:#3b82f6">MSE</strong></td><td>Differentiable everywhere, gradient descent friendly</td></tr>
+            <tr><td>Energy forecasting with seasonal spikes</td><td><strong style="color:#ec4899">MedAE</strong> + <strong style="color:#14b8a6">MAPE</strong></td><td>Spikes are outliers (MedAE) but relative accuracy matters (MAPE)</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- All metrics in one code block -->
+      <div class="code-wrap">
+        <div class="code-header"><div class="dots"><span class="dr"></span><span class="dy"></span><span class="dg"></span></div><span class="clang">python — All metrics in one shot</span><button class="cpybtn" onclick="cpyCode('cAll',this)">📋 Copy</button></div>
+        <pre id="cAll"><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> sklearn.metrics <span class="kw">import</span> (
+    mean_absolute_error, mean_squared_error,
+    r2_score, median_absolute_error,
+    mean_absolute_percentage_error
+)
+
+<span class="kw">def</span> <span class="fn">regression_report</span>(y_true, y_pred, n_features=<span class="nm">1</span>, label=<span class="st">""</span>):
+    y_true = np.<span class="fn">array</span>(y_true, dtype=<span class="fn">float</span>)
+    y_pred = np.<span class="fn">array</span>(y_pred, dtype=<span class="fn">float</span>)
+    n = <span class="fn">len</span>(y_true)
+
+    mae   = <span class="fn">mean_absolute_error</span>(y_true, y_pred)
+    mse   = <span class="fn">mean_squared_error</span>(y_true, y_pred)
+    rmse  = np.<span class="fn">sqrt</span>(mse)
+    r2    = <span class="fn">r2_score</span>(y_true, y_pred)
+    adj_r2= <span class="nm">1</span> - (<span class="nm">1</span>-r2) * (n-<span class="nm">1</span>) / (n-n_features-<span class="nm">1</span>)
+    medae = <span class="fn">median_absolute_error</span>(y_true, y_pred)
+
+    <span class="cm"># MAPE (skip if zeros in y_true)</span>
+    <span class="kw">if</span> (y_true == <span class="nm">0</span>).<span class="fn">any</span>():
+        mape = <span class="nm">float</span>(<span class="st">'nan'</span>)
+    <span class="kw">else</span>:
+        mape = <span class="fn">mean_absolute_percentage_error</span>(y_true, y_pred) * <span class="nm">100</span>
+
+    <span class="fn">print</span>(<span class="st">f"\n{'='*45}"</span>)
+    <span class="fn">print</span>(<span class="st">f"  Regression Report: {label}"</span>)
+    <span class="fn">print</span>(<span class="st">f"{'='*45}"</span>)
+    <span class="fn">print</span>(<span class="st">f"  MAE     : {mae:.4f}"</span>)
+    <span class="fn">print</span>(<span class="st">f"  MSE     : {mse:.4f}"</span>)
+    <span class="fn">print</span>(<span class="st">f"  RMSE    : {rmse:.4f}"</span>)
+    <span class="fn">print</span>(<span class="st">f"  R²      : {r2:.4f}"</span>)
+    <span class="fn">print</span>(<span class="st">f"  Adj R²  : {adj_r2:.4f}"</span>)
+    <span class="fn">print</span>(<span class="st">f"  MAPE    : {mape:.2f}%"</span>)
+    <span class="fn">print</span>(<span class="st">f"  MedAE   : {medae:.4f}"</span>)
+    <span class="fn">print</span>(<span class="st">f"  RMSE/MAE: {rmse/mae:.3f}"</span>, <span class="cm"># >1.5 suggests outliers</span>)
+    <span class="kw">return</span> {<span class="st">'mae'</span>:mae,<span class="st">'mse'</span>:mse,<span class="st">'rmse'</span>:rmse,<span class="st">'r2'</span>:r2,
+            <span class="st">'adj_r2'</span>:adj_r2,<span class="st">'mape'</span>:mape,<span class="st">'medae'</span>:medae}
+
+<span class="cm"># Usage</span>
+y_true = [<span class="nm">100</span>, <span class="nm">150</span>, <span class="nm">200</span>, <span class="nm">250</span>, <span class="nm">300</span>]
+y_pred = [<span class="nm">108</span>, <span class="nm">145</span>, <span class="nm">208</span>, <span class="nm">252</span>, <span class="nm">295</span>]
+metrics = <span class="fn">regression_report</span>(y_true, y_pred,
+    n_features=<span class="nm">3</span>, label=<span class="st">"House Price Model"</span>)</pre>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(8)">← MedAE</button><button class="btn btn-primary" onclick="goTo(10)">Take the Quiz →</button></div>
+    </div>
+
+    <!-- PAGE 10: QUIZ -->
+    <div class="page" id="page10">
+      <div class="page-tag">🧠 Quiz</div>
+      <h1 class="page-title">Test Your <span>Knowledge</span></h1>
+      <p class="page-sub">7 scenario-based questions covering all regression metrics!</p>
+      <div id="quizWrap">
+        <div class="quiz-card">
+          <div class="q-dots" id="qDots"></div>
+          <div class="q-num" id="qNum">Question 1 of 7</div>
+          <div class="q-text" id="qText"></div>
+          <div class="q-opts" id="qOpts"></div>
+          <div class="q-fb" id="qFb"></div>
+          <div style="display:flex;justify-content:flex-end;margin-top:18px">
+            <button class="btn btn-primary" id="qNextBtn" style="display:none" onclick="nextQ()">Next →</button>
+          </div>
+        </div>
+      </div>
+      <div id="scoreWrap" style="display:none">
+        <div class="score-screen">
+          <div class="score-circle"><div class="sc-num" id="scNum">0</div><div class="sc-den">out of 7</div></div>
+          <h2 style="font-family:'Cabinet Grotesk',sans-serif;font-size:24px;font-weight:800;margin-bottom:8px" id="scTitle"></h2>
+          <p style="color:var(--muted);font-size:14px;margin-bottom:24px" id="scMsg"></p>
+          <div style="display:flex;gap:12px;justify-content:center">
+            <button class="btn btn-outline" onclick="initQuiz()">🔄 Retry</button>
+            <button class="btn btn-primary" onclick="goTo(11)">Complete! 🎉</button>
+          </div>
+        </div>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(9)">← Back</button><div></div></div>
+    </div>
+
+    <!-- PAGE 11: COMPLETION -->
+    <div class="page" id="page11">
+      <div class="comp-wrap">
+        <span class="cel">🎉</span>
+        <h1 class="page-title" style="margin-bottom:8px">Module <span>Complete!</span></h1>
+        <p class="page-sub" style="margin:0 auto;max-width:560px">You now deeply understand all 7 regression evaluation metrics — when to use them, what changes them, and how to interpret them together.</p>
+        <div class="card" style="max-width:680px;margin:24px auto;text-align:left">
+          <div class="card-title">🏅 Skills Mastered</div>
+          <div class="skills-grid">
+            <span class="sk-tag" style="border-color:#fca5a5">📏 MAE — avg abs error</span>
+            <span class="sk-tag" style="border-color:#93c5fd">📐 MSE — squared penalty</span>
+            <span class="sk-tag" style="border-color:#86efac">🎯 RMSE — root MSE, same units</span>
+            <span class="sk-tag" style="border-color:#c4b5fd">📈 R² — variance explained</span>
+            <span class="sk-tag" style="border-color:#fdba74">🔧 Adj R² — feature penalty</span>
+            <span class="sk-tag" style="border-color:#5eead4">% MAPE — relative error</span>
+            <span class="sk-tag" style="border-color:#f9a8d4">🔴 MedAE — outlier robust</span>
+            <span class="sk-tag" style="border-color:var(--blue-l)">⚖️ Which to use when</span>
+            <span class="sk-tag" style="border-color:var(--green-l)">🐍 sklearn implementation</span>
+            <span class="sk-tag" style="border-color:var(--amber-md)">📊 Outlier diagnosis</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;justify-content:center;margin-top:28px">
+          <button class="btn btn-outline" onclick="restartModule()">🔄 Restart</button>
+          <button class="btn btn-primary" onclick="confetti()">🎊 Celebrate!</button>
+        </div>
+        <div style="margin:36px auto 0;padding:18px;background:linear-gradient(135deg,var(--green-bg),var(--blue-bg));border-radius:var(--r);border:1px solid var(--border);max-width:420px">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:3px">Created by</div>
+          
+          <div style="font-size:12px;color:var(--muted)">HCL GUVI</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+/* ── NAVIGATION ── */
+let cur=0, visited=new Set([0]);
+function goTo(n){
+  document.getElementById('page'+cur).classList.remove('active');
+  document.getElementById('nav'+cur).classList.remove('active');
+  cur=n; visited.add(n);
+  document.getElementById('page'+n).classList.add('active');
+  document.getElementById('nav'+n).classList.add('active');
+  document.getElementById('mainEl').scrollTop=0;
+  visited.forEach(v=>{
+    if(v===cur)return;
+    const el=document.getElementById('nav'+v);
+    if(!el.querySelector('.sb-done')){const d=document.createElement('div');d.className='sb-done';d.textContent='✓';el.appendChild(d);}
+  });
+  updateProg();
+  if(n===1) setTimeout(initPlayground,100);
+  if(n===2) setTimeout(()=>{drawMAEViz();drawOutlierEffect();},100);
+  if(n===3) setTimeout(drawMSEPenalty,100);
+  if(n===4) setTimeout(drawRMSEViz,100);
+  if(n===5) setTimeout(drawR2Viz,100);
+  if(n===6) setTimeout(drawAdjR2,100);
+  if(n===7) setTimeout(drawMAPEViz,100);
+  if(n===8) setTimeout(drawMedAEViz,100);
+  if(n===10) initQuiz();
+  if(n===11) setTimeout(confetti,400);
+}
+function updateProg(){
+  const p=Math.round(visited.size/12*100);
+  document.getElementById('progFill').style.width=p+'%';
+  document.getElementById('progTxt').textContent=p+'%';
+}
+function cpyCode(id,btn){navigator.clipboard.writeText(document.getElementById(id).innerText).then(()=>{btn.textContent='✅ Copied!';setTimeout(()=>btn.textContent='📋 Copy',2000);});}
+function restartModule(){visited=new Set([0]);document.querySelectorAll('.sb-done').forEach(e=>e.remove());goTo(0);}
+
+/* ── METRIC HELPERS ── */
+function calcMetrics(yt,yp){
+  const n=yt.length;
+  const errs=yt.map((y,i)=>yp[i]-y);
+  const abs=errs.map(Math.abs);
+  const sq=errs.map(e=>e*e);
+  const mae=abs.reduce((a,b)=>a+b,0)/n;
+  const mse=sq.reduce((a,b)=>a+b,0)/n;
+  const rmse=Math.sqrt(mse);
+  const ym=yt.reduce((a,b)=>a+b,0)/n;
+  const ss_res=sq.reduce((a,b)=>a+b,0);
+  const ss_tot=yt.reduce((s,y)=>s+(y-ym)**2,0);
+  const r2=ss_tot>0?1-ss_res/ss_tot:0;
+  const mape=yt.every(y=>y!==0)?abs.map((a,i)=>a/Math.abs(yt[i])).reduce((a,b)=>a+b,0)/n*100:null;
+  const sorted=[...abs].sort((a,b)=>a-b);
+  const medae=n%2===0?(sorted[n/2-1]+sorted[n/2])/2:sorted[Math.floor(n/2)];
+  return{mae,mse,rmse,r2,mape,medae,ss_res,ss_tot};
+}
+
+/* ══ PLAYGROUND ══ */
+let pgPoints=[], pgMode='add';
+function setPgMode(m,btn){
+  pgMode=m;
+  document.querySelectorAll('.scatter-controls .sc-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if(m==='clear'){pgPoints=[];renderPG();}
+}
+function loadScenario(s){
+  const w=document.getElementById('pgCanvas').width||600;
+  const h=340;
+  const scenarios={
+    perfect:()=>{pgPoints=[];for(let i=0;i<12;i++){const x=50+i*(w-100)/11;pgPoints.push({x,y:h-50-(i*(h-100)/11)});}},
+    good:()=>{pgPoints=[];for(let i=0;i<12;i++){const x=50+i*(w-100)/11;pgPoints.push({x,y:h-50-(i*(h-100)/11)+( Math.random()-0.5)*60});}},
+    outlier:()=>{pgPoints=[];for(let i=0;i<11;i++){const x=50+i*(w-100)/10;pgPoints.push({x,y:h-50-(i*(h-100)/10)+(Math.random()-0.5)*40});}pgPoints.push({x:w/2+20,y:h-240});},
+    overfit:()=>{pgPoints=[];for(let i=0;i<15;i++){const x=50+i*(w-100)/14;pgPoints.push({x,y:h-60-(i*(h-120)/14)+(Math.random()-0.5)*20});}},
+    underfit:()=>{pgPoints=[];for(let i=0;i<12;i++){const x=50+i*(w-100)/11;const t=i/11;pgPoints.push({x,y:h/2-100*Math.sin(t*Math.PI*2)+(Math.random()-0.5)*20});}},
+    random:()=>{pgPoints=[];for(let i=0;i<15;i++)pgPoints.push({x:80+Math.random()*(w-160),y:60+Math.random()*(h-120)});}
+  };
+  if(scenarios[s]){scenarios[s]();renderPG();}
+}
+
+function initPlayground(){
+  const c=document.getElementById('pgCanvas');
+  const w=c.parentElement.clientWidth||600; c.width=w; c.height=340;
+  c.onclick=e=>{
+    if(pgMode!=='add')return;
+    const r=c.getBoundingClientRect();
+    pgPoints.push({x:e.clientX-r.left,y:e.clientY-r.top});
+    renderPG();
+  };
+  loadScenario('good');
+}
+
+function renderPG(){
+  const c=document.getElementById('pgCanvas');
+  if(!c)return;
+  const w=c.width, h=c.height;
+  const ctx=c.getContext('2d');
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle='#f8fafc'; ctx.fillRect(0,0,w,h);
+  // Grid
+  ctx.strokeStyle='#e2e8f0'; ctx.lineWidth=1;
+  for(let i=0;i<8;i++){
+    ctx.beginPath();ctx.moveTo(i*w/7,0);ctx.lineTo(i*w/7,h);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,i*h/7);ctx.lineTo(w,i*h/7);ctx.stroke();
+  }
+  if(pgPoints.length<2){ctx.fillStyle='#94a3b8';ctx.font='14px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText('Click to add data points',w/2,h/2);document.getElementById('pgPts').textContent='0';return;}
+
+  // Fit line (OLS)
+  const xs=pgPoints.map(p=>p.x), ys=pgPoints.map(p=>p.y);
+  const n=xs.length;
+  const xm=xs.reduce((a,b)=>a+b)/n, ym=ys.reduce((a,b)=>a+b)/n;
+  const num=xs.reduce((s,x,i)=>s+(x-xm)*(ys[i]-ym),0);
+  const den=xs.reduce((s,x)=>s+(x-xm)**2,0);
+  const b1=den?num/den:0, b0=ym-b1*xm;
+
+  // Residual lines
+  pgPoints.forEach(p=>{
+    const yhat=b0+b1*p.x;
+    const err=Math.abs(p.y-yhat);
+    const alpha=Math.min(0.8,0.2+err/100);
+    ctx.strokeStyle=`rgba(239,68,68,${alpha})`; ctx.lineWidth=1.5;
+    ctx.setLineDash([3,2]);
+    ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x,yhat);ctx.stroke();
+    ctx.setLineDash([]);
+  });
+
+  // Fit line
+  ctx.strokeStyle='#3b82f6'; ctx.lineWidth=2.5; ctx.setLineDash([]);
+  ctx.beginPath();ctx.moveTo(0,b0);ctx.lineTo(w,b0+b1*w);ctx.stroke();
+
+  // Mean line
+  ctx.strokeStyle='#f59e0b'; ctx.lineWidth=1.5; ctx.setLineDash([5,3]);
+  ctx.beginPath();ctx.moveTo(0,ym);ctx.lineTo(w,ym);ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Points
+  pgPoints.forEach(p=>{
+    ctx.beginPath();ctx.arc(p.x,p.y,6,0,Math.PI*2);
+    ctx.fillStyle='#0f172a';ctx.fill();
+    ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke();
+  });
+
+  // Legend
+  ctx.font='11px Nunito,sans-serif';ctx.textAlign='left';
+  ctx.fillStyle='#3b82f6';ctx.fillText('── Fitted line (ŷ)',14,20);
+  ctx.fillStyle='#f59e0b';ctx.fillText('-- Mean line (ȳ)',14,34);
+  ctx.fillStyle='rgba(239,68,68,0.8)';ctx.fillText('| Residuals |y−ŷ|',14,48);
+
+  // Metrics
+  const yt=pgPoints.map(p=>p.y), yp=pgPoints.map(p=>b0+b1*p.x);
+  const m=calcMetrics(yt,yp);
+  document.getElementById('pgPts').textContent=n;
+  document.getElementById('pgLine').textContent=`ŷ = ${b0.toFixed(1)} + ${b1.toFixed(2)}x`;
+  document.getElementById('pgMAE').textContent=m.mae.toFixed(1);
+  document.getElementById('pgMSE').textContent=m.mse.toFixed(0);
+  document.getElementById('pgRMSE').textContent=m.rmse.toFixed(1);
+  document.getElementById('pgR2').textContent=m.r2.toFixed(3);
+  document.getElementById('pgMAP').textContent=m.mape!=null?m.mape.toFixed(1)+'%':'N/A';
+  document.getElementById('pgMed').textContent=m.medae.toFixed(1);
+  document.getElementById('pgSS').textContent=m.ss_res.toFixed(0);
+  document.getElementById('pgST').textContent=m.ss_tot.toFixed(0);
+
+  // Insight
+  const ratio=m.rmse/m.mae;
+  let ins='';
+  if(m.r2>0.9) ins='✅ Excellent fit (R²>0.9). Model explains most variance.';
+  else if(m.r2>0.7) ins='👍 Good fit. RMSE/MAE ratio = '+ratio.toFixed(2)+(ratio>1.5?' — possible outliers':'— uniform errors');
+  else if(m.r2>0.4) ins='⚠️ Moderate fit. Consider adding more features or trying non-linear models.';
+  else if(m.r2>0) ins='🔴 Weak fit. Model barely better than predicting the mean.';
+  else ins='💥 Negative R²! Model is worse than predicting the mean. Something is wrong.';
+  document.getElementById('pgInsight').textContent=ins;
+}
+
+/* ══ MAE VIZ ══ */
+const demoData=[{x:1,y:12},{x:2,y:18},{x:3,y:28},{x:4,y:35},{x:5,y:38},{x:6,y:52},{x:7,y:58},{x:8,y:65}];
+function drawMAEViz(){
+  const c=document.getElementById('maeCanvas'); if(!c)return;
+  const w=c.parentElement.clientWidth||500; c.width=w; c.height=260;
+  const b1=parseFloat(document.getElementById('maeSlope').value);
+  const b0=parseFloat(document.getElementById('maeIntercept').value);
+  document.getElementById('maeSlopeV').textContent=b1.toFixed(2);
+  document.getElementById('maeIntV').textContent=b0;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#f8fafc'; ctx.fillRect(0,0,w,260);
+  const scX=v=>(v-0.5)*(w-60)/8+30, scY=v=>240-v*(230/80);
+  // Grid
+  ctx.strokeStyle='#e2e8f0'; ctx.lineWidth=1;
+  for(let i=0;i<=8;i++){const gx=scX(i);ctx.beginPath();ctx.moveTo(gx,10);ctx.lineTo(gx,250);ctx.stroke();}
+  for(let i=0;i<=4;i++){const gy=scY(i*20);ctx.beginPath();ctx.moveTo(20,gy);ctx.lineTo(w-10,gy);ctx.stroke();}
+  // Fit line
+  ctx.strokeStyle='#3b82f6'; ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(scX(0),scY(b0));ctx.lineTo(scX(9),scY(b0+b1*9));ctx.stroke();
+  // Residuals + points
+  let totalAbs=0;
+  demoData.forEach(p=>{
+    const yhat=b0+b1*p.x, err=Math.abs(p.y-yhat);
+    totalAbs+=err;
+    // Red bar
+    ctx.fillStyle=`rgba(239,68,68,${Math.min(0.9,0.3+err/30)})`;
+    ctx.fillRect(scX(p.x)-8,Math.min(scY(p.y),scY(yhat)),16,Math.abs(scY(p.y)-scY(yhat)));
+    // Points
+    ctx.beginPath();ctx.arc(scX(p.x),scY(p.y),6,0,Math.PI*2);
+    ctx.fillStyle='#0f172a';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=1.5;ctx.stroke();
+    // Predicted point
+    ctx.beginPath();ctx.arc(scX(p.x),scY(yhat),4,0,Math.PI*2);
+    ctx.fillStyle='#3b82f6';ctx.fill();
+  });
+  const mae=totalAbs/demoData.length;
+  const yp=demoData.map(p=>b0+b1*p.x);
+  const rmse=Math.sqrt(demoData.reduce((s,p,i)=>s+(p.y-yp[i])**2,0)/demoData.length);
+  // Labels
+  ctx.fillStyle='#0f172a'; ctx.font='11px Nunito,sans-serif'; ctx.textAlign='left';
+  ctx.fillStyle='#0f172a';ctx.fillText('⚫ Actual',20,14);
+  ctx.fillStyle='#3b82f6';ctx.fillText('● Predicted',80,14);
+  ctx.fillStyle='rgba(239,68,68,0.8)';ctx.fillText('█ |error|',160,14);
+  document.getElementById('maeVal').textContent=mae.toFixed(2);
+  document.getElementById('maeRmse').textContent=rmse.toFixed(2);
+}
+
+/* ══ OUTLIER EFFECT ══ */
+function drawOutlierEffect(){
+  const c=document.getElementById('outlierCanvas'); if(!c)return;
+  const w=c.parentElement.clientWidth||500; c.width=w; c.height=180;
+  const errMag=parseInt(document.getElementById('outlierErr').value);
+  document.getElementById('outlierV').textContent=errMag;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#f8fafc'; ctx.fillRect(0,0,w,180);
+  const baseErrs=[2,3,4,3,2,4,3,2,3,4]; // 10 normal errors
+  const allErrs=[...baseErrs,errMag];
+  const mae=allErrs.reduce((a,b)=>a+b,0)/allErrs.length;
+  const mse=allErrs.reduce((a,b)=>a+b**2,0)/allErrs.length;
+  const rmse=Math.sqrt(mse);
+  // Bar chart of errors
+  const maxE=Math.max(...allErrs)+5;
+  const bw=(w-60)/(allErrs.length);
+  allErrs.forEach((e,i)=>{
+    const bh=e/maxE*140;
+    const isOut=i===allErrs.length-1;
+    ctx.fillStyle=isOut?'#ef4444':'#3b82f6';
+    ctx.fillRect(30+i*bw,160-bh,bw-3,bh);
+    if(isOut){ctx.fillStyle='#dc2626';ctx.font='9px Nunito';ctx.textAlign='center';ctx.fillText('OUTLIER',30+i*bw+bw/2,155-bh);}
+  });
+  // MAE line
+  ctx.strokeStyle='#ef4444'; ctx.lineWidth=2; ctx.setLineDash([5,3]);
+  const maeY=160-mae/maxE*140;
+  ctx.beginPath();ctx.moveTo(20,maeY);ctx.lineTo(w-10,maeY);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='#ef4444';ctx.font='11px Nunito,sans-serif';ctx.textAlign='left';ctx.fillText(`MAE=${mae.toFixed(1)}`,w-80,maeY-4);
+  // RMSE line
+  ctx.strokeStyle='#22c55e'; ctx.lineWidth=2; ctx.setLineDash([3,2]);
+  const rmseY=160-rmse/maxE*140;
+  ctx.beginPath();ctx.moveTo(20,rmseY);ctx.lineTo(w-10,rmseY);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='#22c55e';ctx.fillText(`RMSE=${rmse.toFixed(1)}`,w-80,rmseY-4);
+  document.getElementById('outlierDesc').textContent=`With outlier error=${errMag}: MAE=${mae.toFixed(1)} (increases by ${(mae-3.1).toFixed(1)}), RMSE=${rmse.toFixed(1)} (increases by ${(rmse-3.1).toFixed(1)}). RMSE/MAE = ${(rmse/mae).toFixed(2)} — ratio>1.5 signals outliers.`;
+}
+
+/* ══ MSE PENALTY ══ */
+function drawMSEPenalty(){
+  const c=document.getElementById('mseCanvas'); if(!c)return;
+  const w=c.parentElement.clientWidth||500; c.width=w; c.height=220;
+  const err=parseInt(document.getElementById('mseErr').value);
+  document.getElementById('mseErrV').textContent=err;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#f8fafc'; ctx.fillRect(0,0,w,220);
+  // Draw MAE vs MSE penalty curve
+  ctx.strokeStyle='#e2e8f0'; ctx.lineWidth=1;
+  for(let i=1;i<=5;i++){ctx.beginPath();ctx.moveTo(i*w/5,0);ctx.lineTo(i*w/5,210);ctx.stroke();}
+  const maxErr=20, maxPenalty=Math.max(maxErr,maxErr**2);
+  const scX=e=>40+e*(w-60)/maxErr;
+  const scY=(p,mx)=>200-p*(190/mx);
+  // MAE curve
+  ctx.strokeStyle='#ef4444'; ctx.lineWidth=2.5;
+  ctx.beginPath();
+  for(let e=0;e<=maxErr;e++){ctx.lineTo(scX(e),scY(e,maxErr));}
+  ctx.stroke();
+  // MSE curve (scaled to maxErr for visual)
+  ctx.strokeStyle='#3b82f6'; ctx.lineWidth=2.5;
+  ctx.beginPath();
+  for(let e=0;e<=maxErr;e++){ctx.lineTo(scX(e),scY(e**2/maxErr,maxErr));}
+  ctx.stroke();
+  // Current error marker
+  ctx.fillStyle='#fbbf24'; ctx.strokeStyle='#0f172a'; ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(scX(err),scY(err,maxErr),7,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.arc(scX(err),scY(err**2/maxErr,maxErr),7,0,Math.PI*2);ctx.fill();ctx.stroke();
+  // Labels
+  ctx.font='11px Nunito,sans-serif';ctx.textAlign='left';
+  ctx.fillStyle='#ef4444';ctx.fillText('MAE penalty = e',20,16);
+  ctx.fillStyle='#3b82f6';ctx.fillText('MSE penalty = e² (then ÷ scale for viz)',130,16);
+  ctx.fillStyle='#0f172a';ctx.textAlign='center';ctx.fillText('Error magnitude (e)',w/2,215);
+  // Axis labels
+  ctx.font='10px Fira Code,monospace';ctx.fillStyle='#94a3b8';ctx.textAlign='center';
+  for(let i=0;i<=5;i++) ctx.fillText(i*4,scX(i*4),210);
+  // Verdict
+  document.getElementById('msePenaltyDesc').textContent=`Error = ${err}: MAE penalty = ${err} | MSE penalty = ${err**2}. MSE is ${(err**2/err).toFixed(0)}× higher than MAE for this error. As error doubles, MSE quadruples — this is why MSE aggressively penalises large errors.`;
+}
+
+/* ══ RMSE VIZ ══ */
+const baseData=[5,3,4,6,4,5,3,4,6,5,4,3,5,6,4];
+function drawRMSEViz(){
+  const c=document.getElementById('rmseCanvas'); if(!c)return;
+  const w=c.parentElement.clientWidth||500; c.width=w; c.height=200;
+  const nOut=parseInt(document.getElementById('rmseOutN').value);
+  const outMag=parseInt(document.getElementById('rmseOutMag').value);
+  document.getElementById('rmseOutNV').textContent=nOut;
+  document.getElementById('rmseOutMagV').textContent=outMag;
+  const errs=[...baseData];
+  for(let i=0;i<nOut;i++) errs.push(outMag);
+  const mae=errs.reduce((a,b)=>a+b,0)/errs.length;
+  const rmse=Math.sqrt(errs.reduce((a,b)=>a+b**2,0)/errs.length);
+  const gap=rmse-mae;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#f8fafc'; ctx.fillRect(0,0,w,200);
+  const maxE=Math.max(...errs,rmse)+5;
+  const bw=(w-60)/errs.length;
+  errs.forEach((e,i)=>{
+    const isOut=i>=baseData.length;
+    ctx.fillStyle=isOut?'#ef4444':'rgba(59,130,246,0.6)';
+    const bh=e/maxE*160;
+    ctx.fillRect(30+i*bw,180-bh,Math.max(2,bw-2),bh);
+  });
+  // MAE and RMSE lines
+  const maeY=180-mae/maxE*160;
+  const rmseY=180-rmse/maxE*160;
+  ctx.strokeStyle='#ef4444'; ctx.lineWidth=2; ctx.setLineDash([4,2]);
+  ctx.beginPath();ctx.moveTo(20,maeY);ctx.lineTo(w-10,maeY);ctx.stroke();
+  ctx.strokeStyle='#22c55e'; ctx.lineWidth=2; ctx.setLineDash([3,2]);
+  ctx.beginPath();ctx.moveTo(20,rmseY);ctx.lineTo(w-10,rmseY);ctx.stroke();
+  ctx.setLineDash([]);
+  // Fill gap
+  ctx.fillStyle='rgba(245,158,11,0.15)';
+  ctx.fillRect(20,rmseY,w-30,maeY-rmseY);
+  ctx.fillStyle='#ef4444';ctx.font='11px Nunito';ctx.textAlign='right';ctx.fillText(`MAE=${mae.toFixed(1)}`,w-5,maeY-3);
+  ctx.fillStyle='#22c55e';ctx.fillText(`RMSE=${rmse.toFixed(1)}`,w-5,rmseY-3);
+  const ratio=rmse/mae;
+  document.getElementById('rmseMAE').textContent=mae.toFixed(2);
+  document.getElementById('rmseRMSE').textContent=rmse.toFixed(2);
+  document.getElementById('rmseGap').textContent=gap.toFixed(2);
+  document.getElementById('rmseInsight').textContent=`RMSE/MAE = ${ratio.toFixed(2)}. ${ratio<1.2?'✅ Uniform errors — model is consistent across all samples.':ratio<1.5?'⚠️ Moderate variation in errors — some larger predictions.':'🔴 Large RMSE/MAE gap indicates significant outlier errors! Investigate your worst predictions.'}`;
+}
+
+/* ══ R² VIZ ══ */
+function drawR2Viz(){
+  const c=document.getElementById('r2Canvas'); if(!c)return;
+  const w=c.parentElement.clientWidth||500; c.width=w; c.height=260;
+  const q=parseFloat(document.getElementById('r2Quality').value);
+  document.getElementById('r2QualV').textContent=q.toFixed(2);
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#f8fafc'; ctx.fillRect(0,0,w,260);
+  // Generate data
+  const ys=Array.from({length:15},(_,i)=>20+i*12+(Math.random()-0.5)*10);
+  const ym=ys.reduce((a,b)=>a+b)/ys.length;
+  const ss_tot=ys.reduce((s,y)=>s+(y-ym)**2,0);
+  const noise=Math.sqrt(ss_tot*(1-q)/ys.length);
+  const yp=ys.map(y=>y+(Math.random()-0.5)*noise*3);
+  const ss_res=ys.reduce((s,y,i)=>s+(y-yp[i])**2,0);
+  const r2=1-ss_res/ss_tot;
+  const scX=i=>50+i*(w-80)/14;
+  const scY=y=>240-y*1.8;
+  // SS_tot bars (from mean)
+  ys.forEach((y,i)=>{
+    ctx.fillStyle='rgba(59,130,246,0.2)';
+    ctx.fillRect(scX(i)-8,Math.min(scY(y),scY(ym)),16,Math.abs(scY(y)-scY(ym)));
+  });
+  // SS_res bars (from prediction)
+  ys.forEach((y,i)=>{
+    ctx.fillStyle='rgba(239,68,68,0.5)';
+    const y_=yp[i]; const py=scY(y), ppy=scY(y_);
+    ctx.fillRect(scX(i)-5,Math.min(py,ppy),10,Math.abs(py-ppy));
+  });
+  // Mean line
+  ctx.strokeStyle='#f59e0b'; ctx.lineWidth=1.8; ctx.setLineDash([6,3]);
+  ctx.beginPath();ctx.moveTo(30,scY(ym));ctx.lineTo(w-10,scY(ym));ctx.stroke();ctx.setLineDash([]);
+  // Fit line
+  const xm=7;
+  const b1_=ys.reduce((s,y,i)=>s+(i-xm)*(yp[i]-yp.reduce((a,b)=>a+b)/ys.length),0)/ys.reduce((s,_,i)=>s+(i-xm)**2,0);
+  const b0_=yp.reduce((a,b)=>a+b)/ys.length-b1_*xm;
+  ctx.strokeStyle='#22c55e'; ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(scX(0),scY(b0_));ctx.lineTo(scX(14),scY(b0_+b1_*14));ctx.stroke();
+  // Points
+  ys.forEach((y,i)=>{ctx.beginPath();ctx.arc(scX(i),scY(y),5,0,Math.PI*2);ctx.fillStyle='#0f172a';ctx.fill();});
+  // Labels
+  ctx.font='11px Nunito,sans-serif'; ctx.textAlign='left';
+  ctx.fillStyle='rgba(59,130,246,0.7)';ctx.fillText('█ SS_tot (total variance)',20,16);
+  ctx.fillStyle='rgba(239,68,68,0.7)';ctx.fillText('█ SS_res (unexplained)',180,16);
+  ctx.fillStyle='#f59e0b';ctx.fillText('─ Mean (ȳ)',360,16);
+  const interp=r2>0.9?'Excellent':r2>0.7?'Good':r2>0.5?'Moderate':r2>0?'Weak':'Bad!';
+  document.getElementById('r2Val').textContent=r2.toFixed(3);
+  document.getElementById('r2SS_res').textContent=ss_res.toFixed(0);
+  document.getElementById('r2SS_tot').textContent=ss_tot.toFixed(0);
+  document.getElementById('r2Interpret').textContent=interp;
+}
+
+/* ══ ADJ R² ══ */
+function drawAdjR2(){
+  const c=document.getElementById('adjR2Canvas'); if(!c)return;
+  const w=c.parentElement.clientWidth||500; c.width=w; c.height=220;
+  const p=parseInt(document.getElementById('adjP').value);
+  const n=parseInt(document.getElementById('adjNV')?document.getElementById('adjNV').textContent:100);
+  const nval=parseInt(document.getElementById('adjN').value);
+  document.getElementById('adjPV').textContent=p;
+  document.getElementById('adjNV').textContent=nval;
+  // Simulate: as p increases, R² stays flat (or slowly grows), Adj R² decreases
+  const baseR2=0.82;
+  const r2=Math.min(0.99,baseR2+p*0.005);
+  const adjR2=1-(1-r2)*(nval-1)/(nval-p-1);
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#f8fafc'; ctx.fillRect(0,0,w,220);
+  // Plot curves as function of p from 1 to 20
+  const maxP=20;
+  const scX=pi=>40+pi*(w-60)/maxP;
+  const scY=v=>200-Math.max(0,v)*180;
+  ctx.strokeStyle='#e2e8f0'; ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){ctx.beginPath();ctx.moveTo(scX(i*5),10);ctx.lineTo(scX(i*5),210);ctx.stroke();}
+  for(let i=0;i<=4;i++){const y=200-i/4*180;ctx.beginPath();ctx.moveTo(30,y);ctx.lineTo(w-10,y);ctx.stroke();}
+  // R² curve
+  ctx.strokeStyle='#7c3aed'; ctx.lineWidth=2.5;
+  ctx.beginPath();
+  for(let pi=1;pi<=maxP;pi++){const r=Math.min(0.99,baseR2+pi*0.005);ctx.lineTo(scX(pi),scY(r));}
+  ctx.stroke();
+  // Adj R² curve
+  ctx.strokeStyle='#f97316'; ctx.lineWidth=2.5;
+  ctx.beginPath();
+  for(let pi=1;pi<=maxP;pi++){
+    const r=Math.min(0.99,baseR2+pi*0.005);
+    const adj=1-(1-r)*(nval-1)/(nval-pi-1);
+    ctx.lineTo(scX(pi),scY(Math.max(-0.2,adj)));
+  }
+  ctx.stroke();
+  // Current p marker
+  ctx.fillStyle='#fbbf24'; ctx.strokeStyle='#0f172a'; ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(scX(p),scY(r2),8,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.arc(scX(p),scY(adjR2),8,0,Math.PI*2);ctx.fill();ctx.stroke();
+  // Labels
+  ctx.font='11px Nunito,sans-serif'; ctx.textAlign='left';
+  ctx.fillStyle='#7c3aed';ctx.fillText('● R² (always increases)',20,16);
+  ctx.fillStyle='#f97316';ctx.fillText('● Adj R² (penalises features)',160,16);
+  ctx.fillStyle='#94a3b8';ctx.textAlign='center';ctx.fillText('Number of features (p)',w/2,218);
+  const diff=r2-adjR2;
+  document.getElementById('adjR2Val').textContent=r2.toFixed(4);
+  document.getElementById('adjAdjR2').textContent=adjR2.toFixed(4);
+  document.getElementById('adjDiff').textContent=diff.toFixed(4);
+  document.getElementById('adjVerdict').textContent=diff>0.05?'⚠️ Too many features':diff>0.01?'Watch closely':'✅ OK';
+}
+
+/* ══ MAPE VIZ ══ */
+function drawMAPEViz(){
+  const c=document.getElementById('mapeCanvas'); if(!c)return;
+  const w=c.parentElement.clientWidth||500; c.width=w; c.height=180;
+  const scale1=parseInt(document.getElementById('mapeScale1').value);
+  const scale2=parseInt(document.getElementById('mapeScale2').value);
+  const absErr=parseInt(document.getElementById('mapeAbsErr').value);
+  document.getElementById('mapeS1V').textContent=scale1;
+  document.getElementById('mapeS2V').textContent=scale2;
+  document.getElementById('mapeAbsV').textContent=absErr;
+  const mape1=(absErr/scale1*100).toFixed(1);
+  const mape2=(absErr/scale2*100).toFixed(1);
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#f8fafc'; ctx.fillRect(0,0,w,180);
+  const hw=w/2-10;
+  // Dataset 1
+  ctx.fillStyle='#eff6ff'; ctx.fillRect(10,10,hw,160);
+  ctx.strokeStyle='#93c5fd'; ctx.lineWidth=1; ctx.strokeRect(10,10,hw,160);
+  // Bar for actual
+  const h1=scale1/(scale1+20)*100;
+  ctx.fillStyle='rgba(59,130,246,0.7)';ctx.fillRect(30,160-h1,50,h1);
+  // Bar for prediction
+  const hp1=(scale1+absErr)/(scale1+20)*100;
+  ctx.fillStyle='rgba(239,68,68,0.7)';ctx.fillRect(100,160-hp1,50,Math.min(hp1,150));
+  ctx.fillStyle='#1e3a5f';ctx.font='11px Nunito';ctx.textAlign='center';
+  ctx.fillText('Actual: '+scale1,55,170);ctx.fillText('Pred: '+(scale1+absErr),125,170);
+  ctx.fillText(`Dataset 1 — MAPE = ${mape1}%`,hw/2+10,25);
+  // Dataset 2
+  ctx.fillStyle='#f0fdf4'; ctx.fillRect(w/2+10,10,hw,160);
+  ctx.strokeStyle='#86efac'; ctx.lineWidth=1; ctx.strokeRect(w/2+10,10,hw,160);
+  const h2=scale2/(scale2+20)*100;
+  ctx.fillStyle='rgba(34,197,94,0.7)';ctx.fillRect(w/2+30,160-h2,50,h2);
+  const hp2=(scale2+absErr)/(scale2+20)*100;
+  ctx.fillStyle='rgba(239,68,68,0.7)';ctx.fillRect(w/2+100,160-hp2,50,Math.min(hp2,150));
+  ctx.fillStyle='#14532d';
+  ctx.fillText('Actual: '+scale2,w/2+55,170);ctx.fillText('Pred: '+(scale2+absErr),w/2+125,170);
+  ctx.fillText(`Dataset 2 — MAPE = ${mape2}%`,w/2+hw/2,25);
+  document.getElementById('mapeDesc').textContent=`Same absolute error (${absErr}) → Dataset 1 MAPE = ${mape1}%, Dataset 2 MAPE = ${mape2}%. Dataset 1 has a ${(mape1/mape2).toFixed(1)}× higher relative error! MAE would show them as equal — MAPE reveals which model is truly better relative to scale.`;
+}
+
+/* ══ MEDAE VIZ ══ */
+function drawMedAEViz(){
+  const c=document.getElementById('medaeCanvas'); if(!c)return;
+  const w=c.parentElement.clientWidth||500; c.width=w; c.height=220;
+  const outErr=parseInt(document.getElementById('medaeOutErr').value);
+  document.getElementById('medaeOutV').textContent=outErr;
+  const baseErrs=[3,5,4,6,4,5,3,4,5,4,6,3,5,4];
+  const allErrs=[...baseErrs,outErr];
+  const mae=allErrs.reduce((a,b)=>a+b)/allErrs.length;
+  const sorted=[...allErrs].sort((a,b)=>a-b);
+  const n=sorted.length;
+  const medae=n%2===0?(sorted[n/2-1]+sorted[n/2])/2:sorted[Math.floor(n/2)];
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#f8fafc'; ctx.fillRect(0,0,w,220);
+  const maxE=Math.max(...allErrs)+10;
+  const bw=(w-60)/allErrs.length;
+  allErrs.forEach((e,i)=>{
+    const isOut=i===allErrs.length-1;
+    ctx.fillStyle=isOut?'#dc2626':'rgba(59,130,246,0.6)';
+    const bh=e/maxE*170;
+    ctx.fillRect(30+i*bw,200-bh,Math.max(2,bw-2),bh);
+  });
+  // MAE line
+  const maeY=200-mae/maxE*170;
+  ctx.strokeStyle='#ef4444'; ctx.lineWidth=2; ctx.setLineDash([4,2]);
+  ctx.beginPath();ctx.moveTo(20,maeY);ctx.lineTo(w-10,maeY);ctx.stroke();
+  // MedAE line
+  const medY=200-medae/maxE*170;
+  ctx.strokeStyle='#ec4899'; ctx.lineWidth=2.5; ctx.setLineDash([]);
+  ctx.beginPath();ctx.moveTo(20,medY);ctx.lineTo(w-10,medY);ctx.stroke();
+  ctx.fillStyle='#ef4444';ctx.font='11px Nunito';ctx.textAlign='right';ctx.fillText(`MAE=${mae.toFixed(1)}`,w-5,maeY-4);
+  ctx.fillStyle='#ec4899';ctx.fillText(`MedAE=${medae.toFixed(1)}`,w-5,medY-4);
+  document.getElementById('medaeMAE').textContent=mae.toFixed(2);
+  document.getElementById('medaeMED').textContent=medae.toFixed(2);
+  document.getElementById('medaeRatio').textContent=(mae/medae).toFixed(2);
+  document.getElementById('medaeInsight').textContent=`MAE/MedAE = ${(mae/medae).toFixed(2)}. ${mae/medae>2?'🔴 Ratio > 2: outlier is significantly distorting MAE. MedAE gives a much fairer picture of typical model performance.':mae/medae>1.4?'⚠️ MAE is being pulled upward by the outlier. MedAE (pink line) represents typical performance better.':'✅ Low ratio — errors are fairly uniform. MAE and MedAE tell similar stories here.'}`;
+}
+
+/* ══ DECISION QUIZ ══ */
+const dqAnswers={};
+function dqAnswer(q,a){
+  dqAnswers[q]=a;
+  document.querySelectorAll('#dq'+q+' .sc-btn').forEach(b=>b.classList.remove('active'));
+  event.target.classList.add('active');
+  if(q===1){document.getElementById('dq2').style.display='block';}
+  else if(q===2){document.getElementById('dq3').style.display='block';}
+  else if(q===3){document.getElementById('dq4').style.display='block';}
+  else if(q===4){showDQResult();}
+}
+function showDQResult(){
+  const r=document.getElementById('dqResult');
+  const btn=document.getElementById('dqReset');
+  let rec='', reason='';
+  const o=dqAnswers[1]==='yes', scale=dqAnswers[2]==='yes', cat=dqAnswers[3]==='yes', feat=dqAnswers[4]==='yes';
+  if(o&&!scale&&cat) {rec='🎯 RMSE + MedAE';reason='Outliers present but large errors are catastrophic: RMSE penalises large errors AND MedAE shows typical performance. Report both for full picture.';}
+  else if(o&&!scale&&!cat){rec='🔴 MedAE';reason='Outliers present and errors are equally costly: median is the most robust central tendency. MAE will be distorted by the outliers.';}
+  else if(!o&&scale&&cat){rec='% MAPE + RMSE';reason='No outliers, needs cross-scale comparison, large errors matter: MAPE gives relative % (comparable across scales) and RMSE flags large errors.';}
+  else if(!o&&scale&&!cat){rec='% MAPE';reason='No outliers, comparing across different scales: MAPE\'s relative % makes products/categories directly comparable regardless of their magnitude.';}
+  else if(!o&&!scale&&cat&&feat){rec='Adj R²';reason='No outliers, large errors matter, feature comparison: Adjusted R² penalises adding useless features while measuring overall model quality.';}
+  else if(!o&&!scale&&cat&&!feat){rec='🎯 RMSE';reason='No outliers, large errors are catastrophic, single model: RMSE penalises large errors most heavily and is in the same units as y.';}
+  else if(!o&&!scale&&!cat&&feat){rec='Adj R²';reason='Feature selection task: Adjusted R² is the standard metric for comparing models with different numbers of features.';}
+  else{rec='📏 MAE';reason='Low-outlier data, single scale, uniform error cost: MAE is simple, interpretable, and equally weights all prediction errors.';}
+  r.style.display='block';
+  r.innerHTML=`<div style="font-weight:700;font-size:16px;color:var(--green-d);margin-bottom:8px">✅ Recommendation: ${rec}</div><p style="font-size:13px;color:var(--green-d);line-height:1.7">${reason}</p>`;
+  btn.style.display='inline-flex';
+}
+function resetDQ(){
+  Object.keys(dqAnswers).forEach(k=>delete dqAnswers[k]);
+  ['dq2','dq3','dq4','dqResult'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('dqReset').style.display='none';
+  document.querySelectorAll('#decisionQuiz .sc-btn').forEach(b=>b.classList.remove('active'));
+}
+
+/* ══ QUIZ ══ */
+const Qs=[
+  {q:"Your house price model has MAE=₹4L and RMSE=₹11L. What does this tell you?",opts:["The model is bad at all predictions","There are some very large prediction errors pulling RMSE up, but typical errors are small (₹4L)","MAE is always lower than RMSE so this is normal","The model is overfitting"],ans:1,fb:"✅ RMSE/MAE = 11/4 = 2.75 — a high ratio strongly indicates outlier errors. Typical predictions are off by ~₹4L (MAE) but a few predictions are extremely far off, inflating RMSE to ₹11L. Investigate your worst-performing predictions!"},
+  {q:"A model predicts demand for 3 products: pencils (avg 100/day), chairs (avg 50/day), laptops (avg 10/day). All have MAE = 5 units. Which metric best reveals which model is actually most accurate?",opts:["MAE — it's already computed","RMSE — penalises large errors","MAPE — shows relative percentage error per product","R² — scale independent"],ans:2,fb:"✅ MAPE! Pencil model: 5/100 = 5% error (good). Chair model: 5/50 = 10% (moderate). Laptop model: 5/10 = 50% (terrible!). MAE treats all three as equal — completely misleading. MAPE reveals the true relative performance across different scales."},
+  {q:"You add 5 new random noise features to your regression model. What happens to R² and Adjusted R²?",opts:["Both decrease","R² stays the same; Adj R² decreases","R² increases slightly; Adj R² decreases","Both increase proportionally"],ans:2,fb:"✅ R² can never decrease when you add features (mathematically guaranteed — even random features explain some variance by chance). Adjusted R² penalises the extra useless features, so it decreases. This is why Adjusted R² is essential for feature selection."},
+  {q:"Your regression model has R² = -0.15. What does this mean?",opts:["15% variance unexplained","Model is wrong 15% of the time","Model performs WORSE than simply predicting the mean value for all observations","R² can't be negative — this is an error"],ans:2,fb:"✅ Negative R² means SS_res > SS_tot — your model's total prediction error is larger than just always predicting the mean! This is worse than the simplest baseline. Common causes: wrong train/test split, systematic bias, applying the model to a different distribution than trained on."},
+  {q:"For drug dosage prediction, you must minimise the risk of any single dangerous overdose. Which metric should you optimise?",opts:["MAE — average error is most important","MAPE — relative percentage matters for dosing","MedAE — median represents typical patients","RMSE — penalises large errors most heavily"],ans:3,fb:"✅ RMSE! Because RMSE squares errors, a single massive overdose prediction contributes enormously to RMSE. Optimising for RMSE forces the model to eliminate catastrophic individual errors. MAE and MedAE would allow large individual errors as long as the average/median is OK — dangerous in medical contexts."},
+  {q:"A dataset of house prices has 10 correct predictions with errors ≤ ₹3L and 1 prediction off by ₹200L. Rank these metrics from MOST to LEAST affected by the outlier:",opts:["MSE > RMSE > MAE > MedAE","MAE > RMSE > MSE > MedAE","MedAE > MAE > RMSE > MSE","All metrics are equally affected"],ans:0,fb:"✅ MSE squares errors: ₹200L² = massive impact. RMSE = √MSE (still very affected). MAE averages absolute errors (moderately affected). MedAE uses the median — with 10 normal errors and 1 outlier, the median is one of the 10 normal values, so MedAE is barely affected! Order: MSE >> RMSE >> MAE >> MedAE."},
+  {q:"MAPE gives a warning 'division by zero' error when you run it. What is the most likely cause and fix?",opts:["Your predictions contain zeros — use RMSE instead","Your actual y values contain zero(s) — use SMAPE or exclude those rows","MAPE doesn't work on large datasets — use MAE","The scale of y is too small — normalise first"],ans:1,fb:"✅ MAPE formula: |y−ŷ|/|y| — if actual value y=0, this divides by zero. Fix options: (1) Use SMAPE (symmetric MAPE) which uses (|y|+|ŷ|)/2 in denominator, avoiding zeros. (2) Filter out zero-actual rows if they represent missing data. (3) Add a small epsilon to denominator (hacky). (4) Use WMAPE (weighted MAPE) for demand forecasting."},
+];
+let qIdx=0,score=0,answered=new Set();
+function initQuiz(){qIdx=0;score=0;answered=new Set();document.getElementById('quizWrap').style.display='';document.getElementById('scoreWrap').style.display='none';renderQ();}
+function renderQ(){
+  const q=Qs[qIdx];
+  document.getElementById('qNum').textContent='Question '+(qIdx+1)+' of '+Qs.length;
+  document.getElementById('qText').textContent=q.q;
+  document.getElementById('qFb').className='q-fb';
+  document.getElementById('qNextBtn').style.display='none';
+  const dots=document.getElementById('qDots');dots.innerHTML='';
+  Qs.forEach((_,i)=>{const d=document.createElement('div');d.className='qdot'+(i===qIdx?' curr':i<qIdx?' done':'');dots.appendChild(d);});
+  const optsEl=document.getElementById('qOpts');optsEl.innerHTML='';
+  const letters=['A','B','C','D'];
+  q.opts.forEach((opt,i)=>{
+    const d=document.createElement('button');d.className='q-opt';
+    d.innerHTML='<div class="opt-l">'+letters[i]+'</div><span>'+opt+'</span>';
+    d.onclick=()=>selectAns(i);optsEl.appendChild(d);
+  });
+}
+function selectAns(i){
+  if(answered.has(qIdx))return;answered.add(qIdx);
+  const q=Qs[qIdx];
+  document.querySelectorAll('.q-opt').forEach((el,idx)=>{
+    if(idx===q.ans)el.classList.add('correct');
+    else if(idx===i&&i!==q.ans)el.classList.add('wrong');
+    else el.classList.add('disabled');
+  });
+  if(i===q.ans)score++;
+  const fb=document.getElementById('qFb');
+  fb.className='q-fb show '+(i===q.ans?'fb-ok':'fb-no');
+  fb.innerHTML=i===q.ans?q.fb:'❌ Not quite. Correct: <strong>'+q.opts[q.ans]+'</strong>. '+q.fb;
+  document.getElementById('qNextBtn').style.display='inline-flex';
+}
+function nextQ(){
+  qIdx++;
+  if(qIdx<Qs.length){renderQ();}
+  else{
+    document.getElementById('quizWrap').style.display='none';
+    document.getElementById('scoreWrap').style.display='';
+    document.getElementById('scNum').textContent=score;
+    const msgs=[['Keep Going! 💪','Review each metric page and try again.'],['Good Effort! 🌱','Revisit R² and the outlier sections.'],['Well Done! ⭐','Strong understanding! Review MAPE pitfalls.'],['Great Job! 🏆','Excellent grasp of regression metrics!'],['Perfect Score! 🎯','Outstanding — you\'ve mastered all metrics!']];
+    const tier=Math.min(Math.floor(score/Qs.length*msgs.length),msgs.length-1);
+    document.getElementById('scTitle').textContent=msgs[tier][0];
+    document.getElementById('scMsg').textContent=msgs[tier][1];
+    if(score>=6)confetti();
+  }
+}
+
+/* ── CONFETTI ── */
+function confetti(){
+  const cols=['#22c55e','#3b82f6','#f59e0b','#ef4444','#8b5cf6','#14b8a6','#f97316','#ec4899'];
+  for(let i=0;i<90;i++){
+    const el=document.createElement('div');el.className='cf';
+    const sz=6+Math.random()*8;
+    el.style.cssText='left:'+Math.random()*100+'vw;background:'+cols[Math.floor(Math.random()*cols.length)]+';width:'+sz+'px;height:'+sz+'px;border-radius:'+(Math.random()>.5?'50%':'2px')+';animation-duration:'+(1.5+Math.random()*2.5)+'s;animation-delay:'+Math.random()*.8+'s;';
+    document.body.appendChild(el);setTimeout(()=>el.remove(),4500);
+  }
+}
+
+/* ── INIT ── */
+updateProg();
+window.addEventListener('resize',()=>{
+  if(cur===1)initPlayground();
+  if(cur===2){drawMAEViz();drawOutlierEffect();}
+  if(cur===3)drawMSEPenalty();
+  if(cur===4)drawRMSEViz();
+  if(cur===5)drawR2Viz();
+  if(cur===6)drawAdjR2();
+  if(cur===7)drawMAPEViz();
+  if(cur===8)drawMedAEViz();
+});
+</script>
+</body>
+</html>

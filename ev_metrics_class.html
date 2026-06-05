@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Classification Metrics – HCL GUVI</title>
+<link href="https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@400;600;700;800&family=Fira+Code:wght@400;500&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --green:#22c55e;--green-l:#86efac;--green-d:#16a34a;--green-bg:#f0fdf4;
+  --blue:#3b82f6;--blue-l:#93c5fd;--blue-d:#1d4ed8;--blue-bg:#eff6ff;
+  --teal:#14b8a6;--teal-bg:#f0fdfa;
+  --amber:#f59e0b;--amber-bg:#fffbeb;--amber-md:#fde68a;
+  --purple:#7c3aed;--purple-bg:#f5f3ff;--purple-md:#ddd6fe;
+  --red:#ef4444;--red-bg:#fef2f2;--red-md:#fca5a5;
+  --orange:#f97316;--orange-bg:#fff7ed;
+  --pink:#ec4899;--pink-bg:#fdf2f8;
+  --cyan:#06b6d4;--cyan-bg:#ecfeff;
+  --bg:#f8fafc;--surface:#fff;--surface2:#f1f5f9;
+  --border:#e2e8f0;--text:#0f172a;--muted:#64748b;--light:#94a3b8;
+  --shadow:0 4px 20px rgba(0,0,0,.07);--shadow-lg:0 12px 40px rgba(0,0,0,.12);
+  --r:16px;--rs:10px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+
+/* ── NAV ── */
+.topnav{height:64px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;flex-shrink:0;z-index:100;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.logo-wrap{display:flex;align-items:center;gap:8px}
+.logo-wrap img{height:38px;object-fit:contain}
+.logo-fb{font-family:'Cabinet Grotesk',sans-serif;font-weight:800;font-size:17px;background:linear-gradient(135deg,var(--green),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.nav-div{width:1px;height:32px;background:var(--border)}
+.nav-title{font-family:'Cabinet Grotesk',sans-serif;font-weight:700;font-size:15px;flex:1}
+.nav-title span{color:var(--blue)}
+.npw{display:flex;align-items:center;gap:10px}
+.npb{width:150px;height:8px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.npf{height:100%;background:linear-gradient(90deg,var(--green),var(--blue));border-radius:99px;transition:width .5s ease;width:0%}
+.npt{font-size:12px;color:var(--muted);font-weight:700;min-width:36px}
+.nav-creator{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--green-bg),var(--blue-bg));border:1px solid var(--border);border-radius:99px;padding:5px 14px}
+.nav-avatar{width:26px;height:26px;background:linear-gradient(135deg,var(--green),var(--blue));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff}
+.nav-creator span{font-size:11px;font-weight:600;color:var(--muted)}
+
+/* ── LAYOUT ── */
+.app-body{display:flex;flex:1;overflow:hidden}
+.sidebar{width:236px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:2px}
+.sb-sec{font-size:9px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--light);padding:8px 12px 4px}
+.sb-item{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:var(--rs);cursor:pointer;transition:all .2s;font-size:12.5px;font-weight:600;color:var(--muted)}
+.sb-item:hover{background:var(--surface2);color:var(--text)}
+.sb-item.active{background:linear-gradient(135deg,var(--green-bg),var(--blue-bg));color:var(--blue);border:1px solid rgba(59,130,246,.15)}
+.sb-icon{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;background:var(--surface2);flex-shrink:0}
+.sb-item.active .sb-icon{background:linear-gradient(135deg,var(--green),var(--blue))}
+.sb-done{width:15px;height:15px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;font-size:8px;color:#fff;margin-left:auto;flex-shrink:0}
+
+.main{flex:1;overflow-y:auto}
+.page{display:none;padding:34px 44px;min-height:100%;animation:fadeUp .35s ease}
+.page.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:99px;border:none;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:700;font-size:13px;transition:all .2s}
+.btn-primary{background:linear-gradient(135deg,var(--green),var(--blue));color:#fff;box-shadow:0 4px 14px rgba(59,130,246,.3)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(59,130,246,.4)}
+.btn-secondary{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
+.btn-secondary:hover{background:var(--border);color:var(--text)}
+.btn-outline{background:transparent;color:var(--blue);border:2px solid var(--blue)}
+.btn-outline:hover{background:var(--blue);color:#fff}
+.btn-sm{padding:7px 14px;font-size:12px}
+.page-nav{display:flex;justify-content:space-between;align-items:center;margin-top:40px;padding-top:20px;border-top:1px solid var(--border)}
+
+/* ── TYPOGRAPHY ── */
+.page-tag{display:inline-flex;align-items:center;gap:6px;padding:4px 14px;background:linear-gradient(135deg,var(--green-bg),var(--blue-bg));border:1px solid rgba(34,197,94,.3);border-radius:99px;font-size:11px;font-weight:700;color:var(--green-d);margin-bottom:12px}
+.page-title{font-family:'Cabinet Grotesk',sans-serif;font-size:32px;font-weight:800;line-height:1.2;margin-bottom:8px}
+.page-title span{color:var(--blue)}
+.page-sub{font-size:14px;color:var(--muted);line-height:1.7;margin-bottom:26px;max-width:700px}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:24px;box-shadow:var(--shadow);margin-bottom:20px}
+.card:hover{box-shadow:var(--shadow-lg)}
+.card-title{font-family:'Cabinet Grotesk',sans-serif;font-size:17px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.pill{font-size:10px;font-weight:700;padding:3px 9px;border-radius:99px;color:#fff}
+.pill-green{background:var(--green)}.pill-blue{background:var(--blue)}.pill-teal{background:var(--teal)}
+.pill-orange{background:var(--orange)}.pill-purple{background:var(--purple)}.pill-red{background:var(--red)}
+.pill-pink{background:var(--pink)}.pill-cyan{background:var(--cyan)}
+
+/* ── ANALOGY ── */
+.analogy{background:linear-gradient(135deg,var(--green-bg),var(--blue-bg));border:1px solid rgba(34,197,94,.2);border-left:4px solid var(--green);border-radius:var(--rs);padding:16px 20px;margin:16px 0;display:flex;gap:12px;align-items:flex-start}
+.analogy .em{font-size:24px;flex-shrink:0;line-height:1.2}
+.analogy p{font-size:13px;line-height:1.7;color:var(--text)}
+.analogy strong{color:var(--green-d)}
+
+/* ── CODE ── */
+.code-wrap{background:#0f172a;border-radius:var(--rs);overflow:hidden;margin:14px 0}
+.code-header{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:#1e293b;border-bottom:1px solid #334155}
+.dots{display:flex;gap:5px}
+.dots span{width:10px;height:10px;border-radius:50%}
+.dr{background:#ef4444}.dy{background:#f59e0b}.dg{background:#22c55e}
+.clang{font-size:11px;color:#64748b;font-family:'Fira Code',monospace}
+.cpybtn{font-size:11px;color:#64748b;background:none;border:none;cursor:pointer;font-family:'Nunito',sans-serif;transition:color .2s}
+.cpybtn:hover{color:#94a3b8}
+pre{padding:15px 20px;overflow-x:auto;font-family:'Fira Code',monospace;font-size:12.5px;line-height:1.8;color:#e2e8f0}
+.kw{color:#c084fc}.fn{color:#67e8f9}.st{color:#86efac}.cm{color:#475569;font-style:italic}.nm{color:#fbbf24}.op{color:#f472b6}
+
+/* ── GRIDS ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px;margin:14px 0}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin:12px 0}
+
+/* ── INFO BOXES ── */
+.info-box{background:var(--blue-bg);border:1px solid var(--blue-l);border-radius:var(--rs);padding:12px 16px;margin:12px 0;font-size:13px;color:var(--blue-d);line-height:1.6}
+.warn-box{background:var(--amber-bg);border:1px solid var(--amber-md);border-radius:var(--rs);padding:12px 16px;margin:12px 0;font-size:13px;color:#92400e;line-height:1.6}
+.success-box{background:var(--green-bg);border:1px solid var(--green-l);border-radius:var(--rs);padding:12px 16px;margin:12px 0;font-size:13px;color:var(--green-d);line-height:1.6}
+
+/* ── TABLE ── */
+.table-wrap{border-radius:var(--rs);overflow:hidden;border:1px solid var(--border);margin:14px 0}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{background:linear-gradient(135deg,var(--green-d),var(--blue-d));color:#fff;padding:10px 13px;text-align:left;font-family:'Cabinet Grotesk',sans-serif;font-weight:700}
+td{padding:10px 13px;border-bottom:1px solid var(--border);color:var(--text);line-height:1.5}
+td code{background:var(--surface2);padding:2px 6px;border-radius:4px;font-family:'Fira Code',monospace;font-size:11px}
+tr:nth-child(even) td{background:var(--surface2)}
+tr:hover td{background:var(--blue-bg)}
+
+/* ── SLIDERS ── */
+.sl-row{display:flex;align-items:center;gap:12px;margin-bottom:11px}
+.sl-label{font-size:12px;font-weight:700;width:170px;color:var(--muted);flex-shrink:0}
+input[type=range]{flex:1;-webkit-appearance:none;height:7px;border-radius:99px;background:var(--border);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;height:19px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--blue));cursor:pointer;box-shadow:0 2px 8px rgba(59,130,246,.4)}
+.sl-val{font-family:'Fira Code',monospace;font-size:12px;font-weight:700;color:var(--blue);width:52px;text-align:right}
+
+/* ── STAT BOXES ── */
+.stat-grid{display:grid;gap:11px;margin:14px 0}
+.stat-box{background:linear-gradient(135deg,#0f172a,#1e293b);border-radius:var(--rs);padding:15px;text-align:center}
+.stat-val{font-family:'Cabinet Grotesk',sans-serif;font-size:26px;font-weight:800;line-height:1;margin-bottom:3px}
+.stat-lbl{font-size:10px;color:rgba(255,255,255,.4);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+
+/* ── CONFUSION MATRIX ── */
+.cm-grid{display:grid;grid-template-columns:auto 1fr 1fr;gap:3px;margin:16px auto;width:fit-content}
+.cm-cell{width:110px;height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:var(--rs);font-family:'Cabinet Grotesk',sans-serif;font-weight:800;transition:all .3s;cursor:default}
+.cm-label{width:110px;height:90px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted);text-align:center}
+.cm-cell .big{font-size:32px;line-height:1}
+.cm-cell .tag{font-size:10px;font-weight:700;margin-top:4px;opacity:.8}
+.cm-tp{background:linear-gradient(135deg,#dcfce7,#bbf7d0);border:2px solid #22c55e;color:#15803d}
+.cm-fp{background:linear-gradient(135deg,#fef2f2,#fee2e2);border:2px solid #ef4444;color:#dc2626}
+.cm-fn{background:linear-gradient(135deg,#fff7ed,#fed7aa);border:2px solid #f97316;color:#c2410c}
+.cm-tn{background:linear-gradient(135deg,#eff6ff,#dbeafe);border:2px solid #3b82f6;color:#1d4ed8}
+
+/* ── HERO ── */
+.hero{background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 100%);border-radius:var(--r);padding:46px 44px;color:#fff;position:relative;overflow:hidden;margin-bottom:24px}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 80% 20%,rgba(34,197,94,.12),transparent 60%)}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(34,197,94,.2);border:1px solid rgba(34,197,94,.4);border-radius:99px;padding:4px 13px;font-size:11px;font-weight:700;color:var(--green-l);margin-bottom:15px;position:relative}
+.hero h1{font-family:'Cabinet Grotesk',sans-serif;font-size:36px;font-weight:800;line-height:1.15;margin-bottom:12px;position:relative}
+.hero h1 span{color:var(--green-l)}
+.hero p{font-size:14px;opacity:.8;max-width:560px;line-height:1.7;position:relative}
+.hero-chips{display:flex;gap:9px;margin-top:20px;flex-wrap:wrap;position:relative}
+.hero-chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:99px;padding:6px 13px;font-size:11px;font-weight:700;color:#fff}
+
+/* ── QUIZ ── */
+.quiz-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:28px;box-shadow:var(--shadow)}
+.q-dots{display:flex;gap:6px;margin-bottom:20px}
+.qdot{width:9px;height:9px;border-radius:50%;background:var(--border);transition:all .3s}
+.qdot.done{background:var(--green)}.qdot.curr{background:var(--blue);transform:scale(1.35)}
+.q-num{font-size:11px;font-weight:700;color:var(--light);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.q-text{font-family:'Cabinet Grotesk',sans-serif;font-size:18px;font-weight:700;margin-bottom:20px;line-height:1.4}
+.q-opts{display:flex;flex-direction:column;gap:9px}
+.q-opt{display:flex;align-items:center;gap:11px;padding:12px 16px;border:2px solid var(--border);border-radius:var(--rs);cursor:pointer;transition:all .2s;font-weight:600;font-size:13px;font-family:'Nunito',sans-serif;background:var(--surface);text-align:left;width:100%}
+.q-opt:hover{border-color:var(--blue);background:var(--blue-bg)}
+.opt-l{width:28px;height:28px;flex-shrink:0;border-radius:7px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;transition:all .2s}
+.q-opt.correct{border-color:var(--green);background:var(--green-bg);color:var(--green-d);pointer-events:none}
+.q-opt.wrong{border-color:var(--red);background:var(--red-bg);color:#dc2626;pointer-events:none}
+.q-opt.correct .opt-l{background:var(--green);color:#fff}
+.q-opt.wrong .opt-l{background:var(--red);color:#fff}
+.q-opt.disabled{pointer-events:none;opacity:.45}
+.q-fb{margin-top:14px;padding:11px 15px;border-radius:var(--rs);font-size:12px;line-height:1.6;display:none}
+.q-fb.show{display:block}
+.fb-ok{background:var(--green-bg);border:1px solid var(--green-l);color:#166534}
+.fb-no{background:var(--red-bg);border:1px solid var(--red-md);color:#991b1b}
+.score-screen{text-align:center;padding:44px 0}
+.score-circle{width:150px;height:150px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--blue));display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 24px;box-shadow:0 12px 40px rgba(59,130,246,.35)}
+.sc-num{font-family:'Cabinet Grotesk',sans-serif;font-size:46px;font-weight:800;color:#fff;line-height:1}
+.sc-den{font-size:13px;color:rgba(255,255,255,.7);font-weight:600}
+
+/* ── COMPLETION ── */
+.comp-wrap{text-align:center;padding:50px 0}
+.cel{font-size:72px;margin-bottom:18px;animation:bounce .7s infinite alternate;display:block}
+@keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-12px)}}
+.skills-grid{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin:22px 0}
+.sk-tag{display:inline-flex;align-items:center;gap:5px;padding:6px 14px;border-radius:99px;font-weight:700;font-size:11px;background:var(--surface2);border:1px solid var(--border);box-shadow:var(--shadow);transition:all .2s}
+.sk-tag:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+
+/* ── CONFETTI ── */
+.cf{position:fixed;width:9px;height:9px;border-radius:2px;top:-10px;animation:cfFall linear forwards;z-index:9999;pointer-events:none}
+@keyframes cfFall{to{transform:translateY(105vh) rotate(720deg);opacity:0}}
+
+/* ── ROC / PR CANVAS ── */
+.chart-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin:14px 0}
+.chart-bar{display:flex;gap:10px;padding:11px 16px;border-top:1px solid var(--border);background:var(--surface2);flex-wrap:wrap;align-items:center}
+.ctag{font-size:12px;font-weight:700;color:var(--muted);padding:4px 9px;background:var(--surface);border-radius:var(--rs)}
+.ctag span{color:var(--blue)}
+
+/* ── FEAT ROW ── */
+.feat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
+.feat-box{background:linear-gradient(135deg,var(--surface2),var(--surface));border:1px solid var(--border);border-radius:var(--rs);padding:16px;text-align:center}
+.feat-box .fem{font-size:26px;margin-bottom:5px}
+.feat-box .ft{font-weight:700;font-size:12px;margin-bottom:2px}
+.feat-box .fd{font-size:11px;color:var(--muted)}
+
+/* ── METRIC HERO ── */
+.metric-hero{border-radius:var(--r);padding:22px 26px;margin-bottom:20px;position:relative;overflow:hidden}
+.metric-hero h2{font-family:'Cabinet Grotesk',sans-serif;font-size:21px;font-weight:800;margin-bottom:6px}
+.metric-hero .formula{font-family:'Fira Code',monospace;font-size:15px;padding:9px 15px;border-radius:var(--rs);margin:9px 0;display:inline-block;font-weight:600}
+
+/* ── THRESHOLD VIZ ── */
+.thresh-bar{height:28px;border-radius:99px;position:relative;overflow:visible;background:#e2e8f0;margin:10px 0}
+.thresh-fill-pos{height:100%;border-radius:99px 0 0 99px;background:linear-gradient(90deg,var(--blue),#93c5fd);transition:width .3s}
+.thresh-fill-neg{height:100%;position:absolute;top:0;right:0;border-radius:0 99px 99px 0;background:linear-gradient(90deg,#fca5a5,var(--red));transition:width .3s}
+.thresh-line{position:absolute;top:-6px;width:3px;height:40px;background:#0f172a;border-radius:2px;transition:left .3s;cursor:ew-resize}
+
+/* ── PROBABILITY DOTS ── */
+.prob-dots-wrap{display:flex;flex-wrap:wrap;gap:4px;padding:12px;background:var(--surface2);border-radius:var(--rs);margin:10px 0;min-height:60px}
+.prob-dot{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#fff;transition:all .3s;cursor:default;border:2px solid rgba(255,255,255,.5)}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <header style="display:flex;align-items:center;width:auto;">
+    <div class="logo-wrap">
+      <img src="logo.png" alt="HCL-GUVI" onerror="this.style.display='none';document.getElementById('lf').style.display='flex'">
+      <div id="lf" class="logo-fb" style="display:none;">🎓 HCL GUVI</div>
+    </div>
+  </header>
+  <div class="nav-div"></div>
+  <div class="nav-title">Classification <span>Evaluation Metrics</span></div>
+  <div class="npw">
+    <div class="npb"><div class="npf" id="progFill"></div></div>
+    <span class="npt" id="progTxt">0%</span>
+  </div>
+  
+</nav>
+
+<div class="app-body">
+  <aside class="sidebar">
+    <div class="sb-sec">Sections</div>
+    <div class="sb-item active" id="nav0" onclick="goTo(0)"><div class="sb-icon">👋</div>Welcome</div>
+    <div class="sb-item" id="nav1" onclick="goTo(1)"><div class="sb-icon">🎮</div>Live Playground</div>
+    <div class="sb-sec">The Foundation</div>
+    <div class="sb-item" id="nav2" onclick="goTo(2)"><div class="sb-icon">🔲</div>Confusion Matrix</div>
+    <div class="sb-item" id="nav3" onclick="goTo(3)"><div class="sb-icon">🎯</div>Accuracy</div>
+    <div class="sb-sec">Error-Type Metrics</div>
+    <div class="sb-item" id="nav4" onclick="goTo(4)"><div class="sb-icon">🎣</div>Precision</div>
+    <div class="sb-item" id="nav5" onclick="goTo(5)"><div class="sb-icon">🔍</div>Recall (Sensitivity)</div>
+    <div class="sb-item" id="nav6" onclick="goTo(6)"><div class="sb-icon">⚖️</div>F1 Score</div>
+    <div class="sb-item" id="nav7" onclick="goTo(7)"><div class="sb-icon">🎚️</div>Threshold Effect</div>
+    <div class="sb-sec">Curve Metrics</div>
+    <div class="sb-item" id="nav8" onclick="goTo(8)"><div class="sb-icon">📈</div>ROC & AUC</div>
+    <div class="sb-item" id="nav9" onclick="goTo(9)"><div class="sb-icon">📉</div>Precision-Recall Curve</div>
+    <div class="sb-sec">Advanced</div>
+    <div class="sb-item" id="nav10" onclick="goTo(10)"><div class="sb-icon">🌐</div>Multiclass Metrics</div>
+    <div class="sb-item" id="nav11" onclick="goTo(11)"><div class="sb-icon">⚖️</div>When to Use What?</div>
+    <div class="sb-item" id="nav12" onclick="goTo(12)"><div class="sb-icon">🧠</div>Quiz</div>
+    <div class="sb-item" id="nav13" onclick="goTo(13)"><div class="sb-icon">🎉</div>Completion</div>
+  </aside>
+
+  <main class="main" id="mainEl">
+
+    <!-- ══ PAGE 0: WELCOME ══ -->
+    <div class="page active" id="page0">
+      <div class="hero">
+        <div class="hero-badge">🤖 Supervised ML · Classification</div>
+        <h1>Classification <span>Evaluation Metrics</span></h1>
+        <p>Accuracy alone lies. A model that predicts "No Cancer" for every patient looks 99% accurate — and misses every cancer case. Learn every metric that reveals what your model truly does.</p>
+        <div class="hero-chips">
+          <div class="hero-chip">🔲 Confusion Matrix</div>
+          <div class="hero-chip">🎯 Accuracy</div>
+          <div class="hero-chip">🎣 Precision</div>
+          <div class="hero-chip">🔍 Recall</div>
+          <div class="hero-chip">⚖️ F1 Score</div>
+          <div class="hero-chip">📈 ROC-AUC</div>
+          <div class="hero-chip">📉 PR-AUC</div>
+          <div class="hero-chip">🌐 Multiclass</div>
+        </div>
+      </div>
+      <div class="feat-row">
+        <div class="feat-box"><div class="fem">📚</div><div class="ft">11 Core Metrics</div><div class="fd">Everything from confusion matrix to MCC and Cohen's Kappa</div></div>
+        <div class="feat-box"><div class="fem">🛠️</div><div class="ft">Fully Interactive</div><div class="fd">Live confusion matrix, ROC curve explorer, threshold slider</div></div>
+        <div class="feat-box"><div class="fem">💻</div><div class="ft">Real Python Code</div><div class="fd">sklearn snippets for every metric, copy-paste ready</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">💡 Why Classification Metrics Are Tricky</div>
+        <div class="g3">
+          <div style="padding:14px;background:var(--red-bg);border:1px solid var(--red-md);border-radius:var(--rs)">
+            <div style="font-weight:700;font-size:13px;color:#dc2626;margin-bottom:6px">❌ The 99% Lie</div>
+            <p style="font-size:12px;color:var(--muted);line-height:1.6">Cancer dataset: 99% healthy, 1% cancer. A model predicting "Healthy" always → 99% accuracy, 0% recall. High accuracy hides catastrophic failure.</p>
+          </div>
+          <div style="padding:14px;background:var(--amber-bg);border:1px solid var(--amber-md);border-radius:var(--rs)">
+            <div style="font-weight:700;font-size:13px;color:#92400e;margin-bottom:6px">⚠️ Error Type Matters</div>
+            <p style="font-size:12px;color:var(--muted);line-height:1.6">Missing a cancer case (False Negative) is far worse than a false alarm (False Positive). Different applications have radically different error cost structures.</p>
+          </div>
+          <div style="padding:14px;background:var(--green-bg);border:1px solid var(--green-l);border-radius:var(--rs)">
+            <div style="font-weight:700;font-size:13px;color:var(--green-d);margin-bottom:6px">✅ Right Metric → Right Decision</div>
+            <p style="font-size:12px;color:var(--muted);line-height:1.6">Spam filter? Use Precision. Disease screening? Use Recall. Fraud detection? Use PR-AUC. Comparing classifiers? Use ROC-AUC.</p>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">🗺️ All Metrics at a Glance</div>
+        <div class="table-wrap">
+          <table>
+            <tr><th>Metric</th><th>Formula</th><th>Range</th><th>When to Use</th><th>Sensitive to Imbalance?</th></tr>
+            <tr><td><strong style="color:var(--blue)">Accuracy</strong></td><td>(TP+TN)/(TP+TN+FP+FN)</td><td>0–1</td><td>Balanced classes only</td><td>Yes — misleading</td></tr>
+            <tr><td><strong style="color:var(--green)">Precision</strong></td><td>TP/(TP+FP)</td><td>0–1</td><td>Cost of false positives is high</td><td>Moderate</td></tr>
+            <tr><td><strong style="color:var(--orange)">Recall</strong></td><td>TP/(TP+FN)</td><td>0–1</td><td>Cost of false negatives is high</td><td>Moderate</td></tr>
+            <tr><td><strong style="color:var(--purple)">F1 Score</strong></td><td>2×P×R/(P+R)</td><td>0–1</td><td>Balance precision & recall</td><td>Moderate</td></tr>
+            <tr><td><strong style="color:var(--teal)">ROC-AUC</strong></td><td>Area under ROC curve</td><td>0–1</td><td>Balanced datasets, threshold-free</td><td>Yes</td></tr>
+            <tr><td><strong style="color:var(--pink)">PR-AUC</strong></td><td>Area under PR curve</td><td>0–1</td><td>Imbalanced datasets, minority class</td><td>No — better</td></tr>
+            <tr><td><strong style="color:var(--cyan)">Specificity</strong></td><td>TN/(TN+FP)</td><td>0–1</td><td>Medical tests, with recall</td><td>Moderate</td></tr>
+            <tr><td><strong style="color:var(--amber)">MCC</strong></td><td>(TP·TN-FP·FN)/√(...)</td><td>-1 to 1</td><td>Imbalanced classes, gold standard</td><td>No — best</td></tr>
+            <tr><td><strong style="color:var(--red)">Log Loss</strong></td><td>-Σy·log(p)</td><td>0–∞</td><td>Probabilistic predictions quality</td><td>Moderate</td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="page-nav"><div></div><button class="btn btn-primary" onclick="goTo(1)">Start: Live Playground →</button></div>
+    </div>
+
+    <!-- ══ PAGE 1: LIVE PLAYGROUND ══ -->
+    <div class="page" id="page1">
+      <div class="page-tag">🎮 Interactive</div>
+      <h1 class="page-title">Live <span>Playground</span></h1>
+      <p class="page-sub">Drag the sliders to change the confusion matrix values. Watch ALL metrics update instantly. Feel how TP, TN, FP, FN drive every metric differently.</p>
+      <div class="card">
+        <div class="card-title">🎛️ Confusion Matrix Controls</div>
+        <div class="g2" style="gap:22px">
+          <div>
+            <div class="sl-row"><span class="sl-label" style="color:var(--green-d)">✅ True Positives (TP)</span><input type="range" id="pgTP" min="0" max="200" value="85" oninput="updatePG()"><span class="sl-val" id="pgTPV" style="color:var(--green)">85</span></div>
+            <div class="sl-row"><span class="sl-label" style="color:var(--blue-d)">✅ True Negatives (TN)</span><input type="range" id="pgTN" min="0" max="200" value="90" oninput="updatePG()"><span class="sl-val" id="pgTNV" style="color:var(--blue)">90</span></div>
+            <div class="sl-row"><span class="sl-label" style="color:#dc2626">❌ False Positives (FP)</span><input type="range" id="pgFP" min="0" max="100" value="10" oninput="updatePG()"><span class="sl-val" id="pgFPV" style="color:var(--red)">10</span></div>
+            <div class="sl-row"><span class="sl-label" style="color:#c2410c">❌ False Negatives (FN)</span><input type="range" id="pgFN" min="0" max="100" value="15" oninput="updatePG()"><span class="sl-val" id="pgFNV" style="color:var(--orange)">15</span></div>
+            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn btn-sm btn-secondary" onclick="loadPreset('balanced')">Balanced Classes</button>
+              <button class="btn btn-sm btn-secondary" onclick="loadPreset('imbalanced')">Imbalanced (99:1)</button>
+              <button class="btn btn-sm btn-secondary" onclick="loadPreset('highPrecision')">High Precision</button>
+              <button class="btn btn-sm btn-secondary" onclick="loadPreset('highRecall')">High Recall</button>
+              <button class="btn btn-sm btn-secondary" onclick="loadPreset('spam')">Spam Filter</button>
+              <button class="btn btn-sm btn-secondary" onclick="loadPreset('cancer')">Cancer Detection</button>
+            </div>
+          </div>
+          <div>
+            <!-- Confusion matrix display -->
+            <div style="font-size:11px;font-weight:700;color:var(--muted);text-align:center;margin-bottom:6px;text-transform:uppercase;letter-spacing:.08em">Live Confusion Matrix</div>
+            <div class="cm-grid">
+              <div class="cm-label"></div>
+              <div class="cm-label" style="color:var(--green-d)">Predicted Positive</div>
+              <div class="cm-label" style="color:var(--blue-d)">Predicted Negative</div>
+              <div class="cm-label" style="color:var(--green-d)">Actual Positive</div>
+              <div class="cm-cell cm-tp"><div class="big" id="pgCMtp">85</div><div class="tag">TP ✓</div></div>
+              <div class="cm-cell cm-fn"><div class="big" id="pgCMfn">15</div><div class="tag">FN ✗</div></div>
+              <div class="cm-label" style="color:var(--blue-d)">Actual Negative</div>
+              <div class="cm-cell cm-fp"><div class="big" id="pgCMfp">10</div><div class="tag">FP ✗</div></div>
+              <div class="cm-cell cm-tn"><div class="big" id="pgCMtn">90</div><div class="tag">TN ✓</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- All metrics live -->
+      <div class="card">
+        <div class="card-title">📊 All Metrics — Live</div>
+        <div class="stat-grid" style="grid-template-columns:repeat(5,1fr)">
+          <div class="stat-box"><div class="stat-val" style="color:var(--blue-l)" id="pgACC">—</div><div class="stat-lbl">Accuracy</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--green-l)" id="pgPREC">—</div><div class="stat-lbl">Precision</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#fdba74" id="pgREC">—</div><div class="stat-lbl">Recall</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--purple-md)" id="pgF1">—</div><div class="stat-lbl">F1 Score</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#a5f3fc" id="pgSPEC">—</div><div class="stat-lbl">Specificity</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#f9a8d4" id="pgFPR">—</div><div class="stat-lbl">FPR</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#fde68a" id="pgMCC">—</div><div class="stat-lbl">MCC</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--green-l)" id="pgPOS">—</div><div class="stat-lbl">Positives (P)</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--blue-l)" id="pgNEG">—</div><div class="stat-lbl">Negatives (N)</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--red-md)" id="pgBALANCE">—</div><div class="stat-lbl">Class Ratio</div></div>
+        </div>
+        <div id="pgInsight" style="margin-top:12px;padding:12px 16px;background:var(--surface2);border-radius:var(--rs);font-size:13px;color:var(--muted);min-height:38px"></div>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(0)">← Welcome</button><button class="btn btn-primary" onclick="goTo(2)">Next: Confusion Matrix →</button></div>
+    </div>
+
+    <!-- ══ PAGE 2: CONFUSION MATRIX ══ -->
+    <div class="page" id="page2">
+      <div class="page-tag">🔲 Foundation</div>
+      <h1 class="page-title">The <span>Confusion Matrix</span></h1>
+      <p class="page-sub">Every classification metric derives from the confusion matrix. It's a 2×2 (or N×N) table that breaks predictions into four categories: TP, TN, FP, FN. Understanding this is the key to understanding everything else.</p>
+      <div class="analogy">
+        <div class="em">🏥</div>
+        <p>Imagine a COVID test. The test says either "Positive" or "Negative." The reality is either you have COVID or you don't. This gives 4 possible outcomes: <strong>TP</strong> (test positive, have COVID), <strong>TN</strong> (test negative, no COVID), <strong>FP</strong> (test says positive, actually fine), <strong>FN</strong> (test says negative, but have COVID!). The confusion matrix tracks all four counts.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">🔲 The Four Cells — Deep Dive</div>
+        <div class="g2">
+          <div>
+            <div class="cm-grid" style="width:fit-content;margin:0">
+              <div class="cm-label"></div>
+              <div class="cm-label" style="color:var(--green-d);font-size:11px">Pred: Positive</div>
+              <div class="cm-label" style="color:var(--blue-d);font-size:11px">Pred: Negative</div>
+              <div class="cm-label" style="color:var(--green-d);font-size:11px">Actual: Positive</div>
+              <div class="cm-cell cm-tp" style="width:100px;height:80px"><div class="big" style="font-size:26px">TP</div><div class="tag">True Positive</div></div>
+              <div class="cm-cell cm-fn" style="width:100px;height:80px"><div class="big" style="font-size:26px">FN</div><div class="tag">False Negative</div></div>
+              <div class="cm-label" style="color:var(--blue-d);font-size:11px">Actual: Negative</div>
+              <div class="cm-cell cm-fp" style="width:100px;height:80px"><div class="big" style="font-size:26px">FP</div><div class="tag">False Positive</div></div>
+              <div class="cm-cell cm-tn" style="width:100px;height:80px"><div class="big" style="font-size:26px">TN</div><div class="tag">True Negative</div></div>
+            </div>
+          </div>
+          <div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div style="padding:12px;background:var(--green-bg);border:1px solid var(--green-l);border-radius:var(--rs)">
+                <div style="font-weight:700;color:var(--green-d);margin-bottom:4px">✅ True Positive (TP)</div>
+                <p style="font-size:12px;color:var(--muted);line-height:1.5">Model said Positive. Reality is Positive. <strong>Correct!</strong> (Cancer patient correctly identified as having cancer)</p>
+              </div>
+              <div style="padding:12px;background:var(--blue-bg);border:1px solid var(--blue-l);border-radius:var(--rs)">
+                <div style="font-weight:700;color:var(--blue-d);margin-bottom:4px">✅ True Negative (TN)</div>
+                <p style="font-size:12px;color:var(--muted);line-height:1.5">Model said Negative. Reality is Negative. <strong>Correct!</strong> (Healthy person correctly identified as healthy)</p>
+              </div>
+              <div style="padding:12px;background:var(--red-bg);border:1px solid var(--red-md);border-radius:var(--rs)">
+                <div style="font-weight:700;color:#dc2626;margin-bottom:4px">❌ False Positive (FP) — Type I Error</div>
+                <p style="font-size:12px;color:var(--muted);line-height:1.5">Model said Positive. Reality is Negative. <strong>False alarm!</strong> (Healthy person flagged as cancer)</p>
+              </div>
+              <div style="padding:12px;background:var(--orange-bg);border:1px solid #fdba74;border-radius:var(--rs)">
+                <div style="font-weight:700;color:#c2410c;margin-bottom:4px">❌ False Negative (FN) — Type II Error</div>
+                <p style="font-size:12px;color:var(--muted);line-height:1.5">Model said Negative. Reality is Positive. <strong>Missed case!</strong> (Cancer patient told they're healthy — most dangerous!)</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">🧩 Derived Quantities from the Matrix</div>
+        <div class="g2">
+          <div style="background:var(--surface2);border-radius:var(--rs);padding:14px;font-family:'Fira Code',monospace;font-size:12px;line-height:2.2;border:1px solid var(--border)">
+            <div><span style="color:#22c55e">P</span> = TP + FN &nbsp;&nbsp;&nbsp; <span style="color:#64748b">// All actual positives</span></div>
+            <div><span style="color:#3b82f6">N</span> = TN + FP &nbsp;&nbsp;&nbsp; <span style="color:#64748b">// All actual negatives</span></div>
+            <div><span style="color:#f59e0b">PP</span> = TP + FP &nbsp;&nbsp; <span style="color:#64748b">// Predicted positives</span></div>
+            <div><span style="color:#8b5cf6">PN</span> = TN + FN &nbsp;&nbsp; <span style="color:#64748b">// Predicted negatives</span></div>
+            <div><span style="color:#94a3b8">Total</span> = P + N = TP+TN+FP+FN</div>
+          </div>
+          <div>
+            <div class="warn-box" style="margin:0 0 10px">⚠️ <strong>The naming trap:</strong> "False Positive" means the model's positive prediction was FALSE (wrong). It does NOT mean the actual value is False/Negative. Always ask: "False/True refers to the correctness of the prediction."</div>
+            <div class="info-box" style="margin:0">💡 <strong>Memory trick:</strong> The first word (True/False) tells you if the model was RIGHT OR WRONG. The second word (Positive/Negative) tells you what the MODEL PREDICTED.</div>
+          </div>
+        </div>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header"><div class="dots"><span class="dr"></span><span class="dy"></span><span class="dg"></span></div><span class="clang">python — Confusion Matrix</span><button class="cpybtn" onclick="cpyCode('cCM',this)">📋 Copy</button></div>
+        <pre id="cCM"><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> confusion_matrix, ConfusionMatrixDisplay
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+
+y_true = [<span class="nm">1</span>,<span class="nm">1</span>,<span class="nm">0</span>,<span class="nm">1</span>,<span class="nm">0</span>,<span class="nm">1</span>,<span class="nm">0</span>,<span class="nm">0</span>,<span class="nm">1</span>,<span class="nm">0</span>]
+y_pred = [<span class="nm">1</span>,<span class="nm">0</span>,<span class="nm">0</span>,<span class="nm">1</span>,<span class="nm">1</span>,<span class="nm">1</span>,<span class="nm">0</span>,<span class="nm">1</span>,<span class="nm">0</span>,<span class="nm">0</span>]
+
+cm = <span class="fn">confusion_matrix</span>(y_true, y_pred)
+<span class="cm"># cm = [[TN, FP],
+#         [FN, TP]]   ← sklearn order!</span>
+
+tn, fp, fn, tp = cm.<span class="fn">ravel</span>()
+<span class="fn">print</span>(<span class="st">f"TP={tp} TN={tn} FP={fp} FN={fn}"</span>)
+
+<span class="cm"># Visual display</span>
+disp = <span class="fn">ConfusionMatrixDisplay</span>(
+    confusion_matrix=cm,
+    display_labels=[<span class="st">'Negative'</span>, <span class="st">'Positive'</span>])
+disp.<span class="fn">plot</span>(cmap=<span class="st">'Blues'</span>)
+plt.<span class="fn">show</span>()</pre>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(1)">← Playground</button><button class="btn btn-primary" onclick="goTo(3)">Next: Accuracy →</button></div>
+    </div>
+
+    <!-- ══ PAGE 3: ACCURACY ══ -->
+    <div class="page" id="page3">
+      <div class="page-tag">🎯 Metric 1</div>
+      <h1 class="page-title"><span>Accuracy</span></h1>
+      <p class="page-sub">Accuracy is the fraction of correct predictions out of all predictions. It's the most intuitive metric — and the most dangerous to rely on alone.</p>
+      <div class="metric-hero" style="background:linear-gradient(135deg,var(--blue-bg),#f0f9ff);border:2px solid var(--blue-l)">
+        <h2 style="color:var(--blue-d)">🎯 Accuracy Formula</h2>
+        <div class="formula" style="background:var(--blue-bg);color:var(--blue-d);border:1px solid var(--blue-l)">Accuracy = (TP + TN) / (TP + TN + FP + FN)</div>
+        <p style="color:var(--blue-d)">Count all correct predictions (TP + TN) and divide by total predictions. Simple and intuitive — but assumes all errors cost equally and all classes matter equally.</p>
+      </div>
+      <div class="analogy">
+        <div class="em">😷</div>
+        <p>In a population of 10,000 people, 100 have a rare disease. A model that predicts "Healthy" for <strong>everyone</strong> achieves <strong>99% accuracy</strong>. But it identifies <strong>zero sick people</strong>. Accuracy looks perfect while the model is completely useless for its actual purpose.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">📊 Accuracy vs Class Imbalance <span class="pill pill-blue">Interactive</span></div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px">See how accuracy changes as class imbalance increases — even when the model never predicts the minority class:</p>
+        <div class="sl-row"><span class="sl-label">Minority class % (e.g., fraud)</span><input type="range" id="accImbalance" min="1" max="50" value="10" oninput="drawAccViz()"><span class="sl-val" id="accImbalV">10%</span></div>
+        <canvas id="accCanvas" height="200" style="width:100%;border-radius:var(--rs);border:1px solid var(--border)"></canvas>
+        <div id="accDesc" style="margin-top:8px;font-size:12px;color:var(--muted);padding:10px 14px;background:var(--surface2);border-radius:var(--rs)"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">🔄 What Changes Accuracy?</div>
+        <div class="g2">
+          <div>
+            <div style="font-weight:700;font-size:13px;color:var(--red);margin-bottom:8px">📈 Accuracy Increases When...</div>
+            <ul style="list-style:none;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--muted)">
+              <li>🔴 Both TP and TN increase (correct on both classes)</li>
+              <li>🔴 FP and FN decrease (fewer errors of any type)</li>
+              <li>🔴 Dataset is more imbalanced (easy to predict majority class)</li>
+              <li>🔴 Better features, more training data, better model</li>
+            </ul>
+          </div>
+          <div>
+            <div style="font-weight:700;font-size:13px;color:var(--green-d);margin-bottom:8px">✅ When Accuracy IS Valid</div>
+            <ul style="list-style:none;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--muted)">
+              <li>✅ Classes are roughly balanced (e.g., 45%–55%)</li>
+              <li>✅ All types of errors cost equally</li>
+              <li>✅ Quick model comparison as a starting point</li>
+              <li>✅ MNIST digit classification (balanced 10 classes)</li>
+            </ul>
+          </div>
+        </div>
+        <div class="warn-box">⚠️ <strong>Accuracy Paradox:</strong> With 99% negatives in data, always predicting Negative gives 99% accuracy. Never use accuracy alone on imbalanced datasets. Always pair it with Precision, Recall, or F1.</div>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header"><div class="dots"><span class="dr"></span><span class="dy"></span><span class="dg"></span></div><span class="clang">python — Accuracy</span><button class="cpybtn" onclick="cpyCode('cAcc',this)">📋 Copy</button></div>
+        <pre id="cAcc"><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> accuracy_score
+
+y_true = [<span class="nm">1</span>,<span class="nm">0</span>,<span class="nm">1</span>,<span class="nm">1</span>,<span class="nm">0</span>,<span class="nm">1</span>,<span class="nm">0</span>,<span class="nm">0</span>]
+y_pred = [<span class="nm">1</span>,<span class="nm">0</span>,<span class="nm">0</span>,<span class="nm">1</span>,<span class="nm">0</span>,<span class="nm">1</span>,<span class="nm">1</span>,<span class="nm">0</span>]
+
+acc = <span class="fn">accuracy_score</span>(y_true, y_pred)
+<span class="fn">print</span>(<span class="st">f"Accuracy: {acc:.3f}"</span>)   <span class="cm"># 0.750</span>
+
+<span class="cm"># The Accuracy Paradox — imbalanced data</span>
+y_true_imb = [<span class="nm">0</span>]*<span class="nm">99</span> + [<span class="nm">1</span>]    <span class="cm"># 99 negatives, 1 positive</span>
+y_pred_all_neg = [<span class="nm">0</span>]*<span class="nm">100</span>     <span class="cm"># always predict negative</span>
+<span class="fn">print</span>(<span class="st">f"Accuracy (lazy model): {accuracy_score(y_true_imb, y_pred_all_neg):.2f}"</span>)
+<span class="cm"># 0.99 — looks amazing, finds zero positives!</span></pre>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(2)">← Confusion Matrix</button><button class="btn btn-primary" onclick="goTo(4)">Next: Precision →</button></div>
+    </div>
+
+    <!-- ══ PAGE 4: PRECISION ══ -->
+    <div class="page" id="page4">
+      <div class="page-tag">🎣 Metric 2</div>
+      <h1 class="page-title"><span>Precision</span></h1>
+      <p class="page-sub">Precision asks: <strong>"Of all the cases I flagged as Positive, how many were actually Positive?"</strong> It measures the quality of positive predictions — how trustworthy your positive alerts are.</p>
+      <div class="metric-hero" style="background:linear-gradient(135deg,var(--green-bg),#ecfdf5);border:2px solid var(--green-l)">
+        <h2 style="color:var(--green-d)">🎣 Precision Formula</h2>
+        <div class="formula" style="background:var(--green-bg);color:var(--green-d);border:1px solid var(--green-l)">Precision = TP / (TP + FP)</div>
+        <p style="color:var(--green-d)">Out of all predicted positives (TP + FP), how many were actually positive (TP)? Precision is about the <strong>quality of positive predictions</strong>. High precision = few false alarms.</p>
+      </div>
+      <div class="analogy">
+        <div class="em">🎣</div>
+        <p>Precision is like a fisherman's precision: out of everything you caught in the net (all your positive predictions), <strong>how many were actually the fish you wanted</strong> (true positives)? A net that catches 10 fish and 90 boots has 10% precision. You're casting wide but catching mostly garbage.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">🎚️ Precision Interactive Visualizer <span class="pill pill-green">Drag Sliders</span></div>
+        <div class="sl-row"><span class="sl-label">True Positives (TP)</span><input type="range" id="precTP" min="1" max="100" value="80" oninput="drawPrecViz()"><span class="sl-val" id="precTPV">80</span></div>
+        <div class="sl-row"><span class="sl-label">False Positives (FP)</span><input type="range" id="precFP" min="0" max="100" value="20" oninput="drawPrecViz()"><span class="sl-val" id="precFPV">20</span></div>
+        <canvas id="precCanvas" height="180" style="width:100%;border-radius:var(--rs);border:1px solid var(--border)"></canvas>
+        <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);margin-top:10px">
+          <div class="stat-box"><div class="stat-val" style="color:var(--green-l)" id="precVal">—</div><div class="stat-lbl">Precision</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--blue-l)" id="precPP">—</div><div class="stat-lbl">Predicted Positives</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#fca5a5" id="precFPrate">—</div><div class="stat-lbl">False Discovery Rate</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">🔄 What Changes Precision?</div>
+        <div class="g2">
+          <div>
+            <div style="font-weight:700;font-size:13px;color:var(--green-d);margin-bottom:8px">📈 Precision Increases When...</div>
+            <ul style="list-style:none;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--muted)">
+              <li>✅ FP decreases — fewer false alarms</li>
+              <li>✅ Raise classification threshold (be more selective)</li>
+              <li>✅ Better features that clearly distinguish classes</li>
+              <li>✅ More conservative model (predicts Positive less often)</li>
+            </ul>
+          </div>
+          <div>
+            <div style="font-weight:700;font-size:13px;color:var(--red);margin-bottom:8px">📉 Precision Decreases When...</div>
+            <ul style="list-style:none;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--muted)">
+              <li>🔴 FP increases — more false alarms</li>
+              <li>🔴 Lower classification threshold (predict Positive more often)</li>
+              <li>🔴 Imbalanced classes with many negatives</li>
+              <li>🔴 Noisy features, overlapping class distributions</li>
+            </ul>
+          </div>
+        </div>
+        <div class="success-box">🎯 <strong>Use Precision when:</strong> False positives are costly. Spam filter (don't block real emails), YouTube recommendations (don't suggest irrelevant videos), financial fraud alerts (don't block legitimate transactions). You want every positive flag to be trustworthy.</div>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header"><div class="dots"><span class="dr"></span><span class="dy"></span><span class="dg"></span></div><span class="clang">python — Precision</span><button class="cpybtn" onclick="cpyCode('cPrec',this)">📋 Copy</button></div>
+        <pre id="cPrec"><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> precision_score
+
+y_true = [<span class="nm">1</span>,<span class="nm">0</span>,<span class="nm">1</span>,<span class="nm">1</span>,<span class="nm">0</span>,<span class="nm">1</span>,<span class="nm">0</span>,<span class="nm">0</span>]
+y_pred = [<span class="nm">1</span>,<span class="nm">0</span>,<span class="nm">0</span>,<span class="nm">1</span>,<span class="nm">1</span>,<span class="nm">1</span>,<span class="nm">0</span>,<span class="nm">1</span>]
+
+prec = <span class="fn">precision_score</span>(y_true, y_pred)
+<span class="fn">print</span>(<span class="st">f"Precision: {prec:.3f}"</span>)
+
+<span class="cm"># Manual calculation</span>
+tp = <span class="fn">sum</span>(t==<span class="nm">1</span> <span class="kw">and</span> p==<span class="nm">1</span> <span class="kw">for</span> t,p <span class="kw">in</span> <span class="fn">zip</span>(y_true,y_pred))
+fp = <span class="fn">sum</span>(t==<span class="nm">0</span> <span class="kw">and</span> p==<span class="nm">1</span> <span class="kw">for</span> t,p <span class="kw">in</span> <span class="fn">zip</span>(y_true,y_pred))
+prec_manual = tp / (tp + fp)
+<span class="fn">print</span>(<span class="st">f"Manual: {prec_manual:.3f}"</span>)
+
+<span class="cm"># Note: zero_division param when no positives predicted</span>
+prec_safe = <span class="fn">precision_score</span>(y_true, y_pred,
+                              zero_division=<span class="nm">0</span>)</pre>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(3)">← Accuracy</button><button class="btn btn-primary" onclick="goTo(5)">Next: Recall →</button></div>
+    </div>
+
+    <!-- ══ PAGE 5: RECALL ══ -->
+    <div class="page" id="page5">
+      <div class="page-tag">🔍 Metric 3</div>
+      <h1 class="page-title">Recall <span>(Sensitivity / TPR)</span></h1>
+      <p class="page-sub">Recall asks: <strong>"Of all the actual Positive cases that exist, how many did I find?"</strong> It measures completeness — how many real positives you successfully captured.</p>
+      <div class="metric-hero" style="background:linear-gradient(135deg,var(--orange-bg),#fef9c3);border:2px solid #fdba74">
+        <h2 style="color:#c2410c">🔍 Recall Formula</h2>
+        <div class="formula" style="background:var(--orange-bg);color:#c2410c;border:1px solid #fdba74">Recall = TP / (TP + FN)</div>
+        <p style="color:#7c2d12">Also called Sensitivity or True Positive Rate (TPR). Out of all actual positives (TP + FN), how many did you correctly predict (TP)? Recall is about <strong>not missing real cases</strong>. High recall = few missed cases.</p>
+      </div>
+      <div class="analogy">
+        <div class="em">🔍</div>
+        <p>Recall is like a detective's thoroughness. Out of all the <strong>real criminals</strong> in the city (actual positives), what fraction did you catch (TP)? Missing criminals (FN) is bad. A detective who catches only 3 out of 10 criminals has 30% recall — even if every arrest they made was correct (100% precision). You want to catch ALL of them.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">🎚️ Recall Interactive Visualizer <span class="pill pill-orange">Drag Sliders</span></div>
+        <div class="sl-row"><span class="sl-label">True Positives (TP)</span><input type="range" id="recTP" min="1" max="100" value="70" oninput="drawRecViz()"><span class="sl-val" id="recTPV">70</span></div>
+        <div class="sl-row"><span class="sl-label">False Negatives (FN)</span><input type="range" id="recFN" min="0" max="100" value="30" oninput="drawRecViz()"><span class="sl-val" id="recFNV">30</span></div>
+        <canvas id="recCanvas" height="180" style="width:100%;border-radius:var(--rs);border:1px solid var(--border)"></canvas>
+        <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);margin-top:10px">
+          <div class="stat-box"><div class="stat-val" style="color:#fdba74" id="recVal">—</div><div class="stat-lbl">Recall</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--green-l)" id="recTotal">—</div><div class="stat-lbl">Total Positives</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#fca5a5" id="recMissRate">—</div><div class="stat-lbl">Miss Rate (FNR)</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">⚖️ Precision vs Recall — The Fundamental Tradeoff</div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:14px">These two metrics typically trade off against each other. Improving one often hurts the other — controlled by the classification threshold.</p>
+        <canvas id="prTradeoffCanvas" height="200" style="width:100%;border-radius:var(--rs);border:1px solid var(--border)"></canvas>
+        <div class="sl-row" style="margin-top:12px"><span class="sl-label">Classification Threshold</span><input type="range" id="tradeoffThresh" min="0.05" max="0.95" value="0.5" step="0.01" oninput="drawTradeoff()"><span class="sl-val" id="tradeoffV">0.50</span></div>
+        <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);margin-top:10px">
+          <div class="stat-box"><div class="stat-val" style="color:var(--green-l)" id="toPrec">—</div><div class="stat-lbl">Precision</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#fdba74" id="toRec">—</div><div class="stat-lbl">Recall</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--purple-md)" id="toF1">—</div><div class="stat-lbl">F1 Score</div></div>
+        </div>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header"><div class="dots"><span class="dr"></span><span class="dy"></span><span class="dg"></span></div><span class="clang">python — Recall</span><button class="cpybtn" onclick="cpyCode('cRec',this)">📋 Copy</button></div>
+        <pre id="cRec"><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> recall_score
+
+y_true = [<span class="nm">1</span>,<span class="nm">0</span>,<span class="nm">1</span>,<span class="nm">1</span>,<span class="nm">0</span>,<span class="nm">1</span>,<span class="nm">0</span>,<span class="nm">0</span>]
+y_pred = [<span class="nm">1</span>,<span class="nm">0</span>,<span class="nm">0</span>,<span class="nm">1</span>,<span class="nm">0</span>,<span class="nm">1</span>,<span class="nm">1</span>,<span class="nm">0</span>]
+
+recall = <span class="fn">recall_score</span>(y_true, y_pred)
+<span class="fn">print</span>(<span class="st">f"Recall: {recall:.3f}"</span>)  <span class="cm"># 0.75</span>
+
+<span class="cm"># Also called Sensitivity or True Positive Rate
+# In medical context: "Out of all sick patients, how
+# many did the test detect?"</span>
+
+<span class="cm"># Specificity = TN/(TN+FP) — recall for negatives</span>
+tn = <span class="fn">sum</span>(t==<span class="nm">0</span> <span class="kw">and</span> p==<span class="nm">0</span> <span class="kw">for</span> t,p <span class="kw">in</span> <span class="fn">zip</span>(y_true,y_pred))
+fp = <span class="fn">sum</span>(t==<span class="nm">0</span> <span class="kw">and</span> p==<span class="nm">1</span> <span class="kw">for</span> t,p <span class="kw">in</span> <span class="fn">zip</span>(y_true,y_pred))
+specificity = tn / (tn + fp)
+<span class="fn">print</span>(<span class="st">f"Specificity: {specificity:.3f}"</span>)</pre>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(4)">← Precision</button><button class="btn btn-primary" onclick="goTo(6)">Next: F1 Score →</button></div>
+    </div>
+
+    <!-- ══ PAGE 6: F1 SCORE ══ -->
+    <div class="page" id="page6">
+      <div class="page-tag">⚖️ Metric 4</div>
+      <h1 class="page-title">F1 <span>Score</span></h1>
+      <p class="page-sub">F1 Score is the <strong>harmonic mean</strong> of Precision and Recall — a single number that balances both. It punishes extreme values: a model with 100% precision but 1% recall gets a low F1, not a high one.</p>
+      <div class="metric-hero" style="background:linear-gradient(135deg,var(--purple-bg),#f3e8ff);border:2px solid var(--purple-md)">
+        <h2 style="color:var(--purple)">⚖️ F1 Score Formula</h2>
+        <div class="formula" style="background:var(--purple-bg);color:var(--purple);border:1px solid var(--purple-md)">F1 = 2 × (Precision × Recall) / (Precision + Recall) = 2TP / (2TP + FP + FN)</div>
+        <p style="color:#3b0764">Harmonic mean: the result is closer to the LOWER of the two values. F1=1 means perfect Precision AND Recall. F1 is zero if either Precision or Recall is zero.</p>
+      </div>
+      <div class="analogy">
+        <div class="em">⚖️</div>
+        <p>F1 is like a <strong>balanced judge</strong> that penalises extreme imbalance. If a student scores 100% on one subject and 0% on another, their harmonic mean is 0% — not 50%! The harmonic mean forces you to be good at <strong>both</strong> precision AND recall, not just one.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">🎚️ F1 Score Visualizer <span class="pill pill-purple">See the Harmonic Mean</span></div>
+        <div class="sl-row"><span class="sl-label">Precision</span><input type="range" id="f1Prec" min="0.01" max="1.0" value="0.7" step="0.01" oninput="drawF1Viz()"><span class="sl-val" id="f1PrecV">0.70</span></div>
+        <div class="sl-row"><span class="sl-label">Recall</span><input type="range" id="f1Rec" min="0.01" max="1.0" value="0.8" step="0.01" oninput="drawF1Viz()"><span class="sl-val" id="f1RecV">0.80</span></div>
+        <canvas id="f1Canvas" height="200" style="width:100%;border-radius:var(--rs);border:1px solid var(--border)"></canvas>
+        <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);margin-top:10px">
+          <div class="stat-box"><div class="stat-val" style="color:var(--green-l)" id="f1PrecShow">—</div><div class="stat-lbl">Precision</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#fdba74" id="f1RecShow">—</div><div class="stat-lbl">Recall</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--purple-md)" id="f1Show">—</div><div class="stat-lbl">F1 Score</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#94a3b8" id="f1ArithShow">—</div><div class="stat-lbl">Arithmetic Mean</div></div>
+        </div>
+        <div id="f1Desc" style="margin-top:10px;font-size:12px;color:var(--muted);padding:10px 14px;background:var(--surface2);border-radius:var(--rs)"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">🔬 F-Beta Score — Weighting Precision vs Recall</div>
+        <div class="g2">
+          <div>
+            <p style="font-size:13px;color:var(--muted);line-height:1.7">When errors aren't equally costly, use F-Beta:</p>
+            <div style="font-family:'Fira Code',monospace;font-size:13px;background:var(--surface2);padding:12px;border-radius:var(--rs);margin:10px 0;border:1px solid var(--border)">Fβ = (1+β²) × P×R / (β²×P + R)</div>
+            <ul style="list-style:none;display:flex;flex-direction:column;gap:7px;font-size:12px;color:var(--muted);margin-top:8px">
+              <li>• <strong>β &lt; 1</strong> → Precision matters more (e.g., spam filter)</li>
+              <li>• <strong>β = 1</strong> → Equal weight (standard F1)</li>
+              <li>• <strong>β &gt; 1</strong> → Recall matters more (e.g., cancer screening)</li>
+              <li>• <strong>β = 2</strong> (F2) → Recall is twice as important as Precision</li>
+            </ul>
+          </div>
+          <div>
+            <div class="code-wrap" style="margin:0">
+              <div class="code-header"><div class="dots"><span class="dr"></span><span class="dy"></span><span class="dg"></span></div><span class="clang">python</span></div>
+              <pre><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> fbeta_score
+
+<span class="cm"># F2: recall 2× more important</span>
+f2 = <span class="fn">fbeta_score</span>(y_true, y_pred, beta=<span class="nm">2</span>)
+<span class="fn">print</span>(<span class="st">f"F2 = {f2:.3f}"</span>)
+
+<span class="cm"># F0.5: precision 2× more important</span>
+f05 = <span class="fn">fbeta_score</span>(y_true, y_pred, beta=<span class="nm">0.5</span>)
+<span class="fn">print</span>(<span class="st">f"F0.5 = {f05:.3f}"</span>)
+
+<span class="cm"># Standard F1</span>
+f1 = <span class="fn">fbeta_score</span>(y_true, y_pred, beta=<span class="nm">1</span>)
+<span class="fn">print</span>(<span class="st">f"F1 = {f1:.3f}"</span>)</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(5)">← Recall</button><button class="btn btn-primary" onclick="goTo(7)">Next: Threshold Effect →</button></div>
+    </div>
+
+    <!-- ══ PAGE 7: THRESHOLD ══ -->
+    <div class="page" id="page7">
+      <div class="page-tag">🎚️ Advanced Concept</div>
+      <h1 class="page-title">The <span>Threshold Effect</span></h1>
+      <p class="page-sub">Most classifiers output a <strong>probability</strong> (0–1), not a direct class label. The <em>threshold</em> is the cutoff: above = Positive, below = Negative. Changing the threshold changes every metric.</p>
+      <div class="analogy">
+        <div class="em">🚦</div>
+        <p>A COVID test gives a "risk score" from 0 to 1. At threshold 0.5, score ≥ 0.5 = "Positive." Lower the threshold to 0.2 and more people get flagged — <strong>recall goes up</strong> (catch more real cases) but <strong>precision goes down</strong> (more false alarms). Raise threshold to 0.8 — fewer flags, higher precision, lower recall.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">🎚️ Live Threshold Simulator <span class="pill pill-blue">Drag the Threshold</span></div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Each dot represents a patient's predicted probability. Red = actual positive, blue = actual negative. Move the threshold and watch metrics change:</p>
+        <div id="probDots" class="prob-dots-wrap"></div>
+        <div style="margin:10px 0">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:6px;font-weight:700">THRESHOLD</div>
+          <div class="sl-row" style="margin:0"><span class="sl-label"></span><input type="range" id="threshSlider" min="0.05" max="0.95" value="0.5" step="0.01" oninput="updateThreshold()"><span class="sl-val" id="threshV">0.50</span></div>
+        </div>
+        <canvas id="threshCanvas" height="120" style="width:100%;border-radius:var(--rs);border:1px solid var(--border)"></canvas>
+        <div class="stat-grid" style="grid-template-columns:repeat(5,1fr);margin-top:12px">
+          <div class="stat-box"><div class="stat-val" style="color:var(--green-l)" id="tpCount">—</div><div class="stat-lbl">TP</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--blue-l)" id="tnCount">—</div><div class="stat-lbl">TN</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--red-md)" id="fpCount">—</div><div class="stat-lbl">FP</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#fdba74" id="fnCount">—</div><div class="stat-lbl">FN</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--purple-md)" id="threshF1">—</div><div class="stat-lbl">F1</div></div>
+        </div>
+        <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);margin-top:10px">
+          <div class="stat-box"><div class="stat-val" style="color:var(--green-l)" id="threshPrec">—</div><div class="stat-lbl">Precision</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#fdba74" id="threshRec">—</div><div class="stat-lbl">Recall</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--blue-l)" id="threshAcc">—</div><div class="stat-lbl">Accuracy</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">💡 How to Pick the Right Threshold</div>
+        <div class="g3">
+          <div style="border:1px solid var(--green-l);border-radius:var(--rs);padding:14px;background:var(--green-bg)">
+            <div style="font-weight:700;font-size:13px;color:var(--green-d);margin-bottom:6px">🏥 Medical Screening</div>
+            <p style="font-size:12px;color:var(--muted);line-height:1.6">Lower threshold (e.g., 0.2). Missing a case is catastrophic. Accept more false positives (follow-up tests can clear them). Maximise Recall.</p>
+          </div>
+          <div style="border:1px solid #fdba74;border-radius:var(--rs);padding:14px;background:var(--amber-bg)">
+            <div style="font-weight:700;font-size:13px;color:#92400e;margin-bottom:6px">📧 Spam Filter</div>
+            <p style="font-size:12px;color:var(--muted);line-height:1.6">Higher threshold (e.g., 0.7). Don't block real emails. Accept missing some spam. Maximise Precision.</p>
+          </div>
+          <div style="border:1px solid var(--blue-l);border-radius:var(--rs);padding:14px;background:var(--blue-bg)">
+            <div style="font-weight:700;font-size:13px;color:var(--blue-d);margin-bottom:6px">💳 Fraud Detection</div>
+            <p style="font-size:12px;color:var(--muted);line-height:1.6">Optimise threshold for business cost: cost(FP=blocked customer) vs cost(FN=fraud loss). Use Youden's J index or cost-sensitive approach.</p>
+          </div>
+        </div>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header"><div class="dots"><span class="dr"></span><span class="dy"></span><span class="dg"></span></div><span class="clang">python — Custom Threshold</span><button class="cpybtn" onclick="cpyCode('cThresh',this)">📋 Copy</button></div>
+        <pre id="cThresh"><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> sklearn.metrics <span class="kw">import</span> precision_score, recall_score, f1_score
+
+y_proba = model.<span class="fn">predict_proba</span>(X_test)[:,<span class="nm">1</span>]  <span class="cm"># prob of positive</span>
+
+<span class="cm"># Try different thresholds</span>
+thresholds = np.<span class="fn">arange</span>(<span class="nm">0.1</span>, <span class="nm">0.9</span>, <span class="nm">0.05</span>)
+best_f1, best_thresh = <span class="nm">0</span>, <span class="nm">0.5</span>
+
+<span class="kw">for</span> t <span class="kw">in</span> thresholds:
+    y_pred = (y_proba >= t).<span class="fn">astype</span>(<span class="fn">int</span>)
+    f1 = <span class="fn">f1_score</span>(y_test, y_pred, zero_division=<span class="nm">0</span>)
+    p  = <span class="fn">precision_score</span>(y_test, y_pred, zero_division=<span class="nm">0</span>)
+    r  = <span class="fn">recall_score</span>(y_test, y_pred, zero_division=<span class="nm">0</span>)
+    <span class="fn">print</span>(<span class="st">f"t={t:.2f}: P={p:.2f} R={r:.2f} F1={f1:.2f}"</span>)
+    <span class="kw">if</span> f1 > best_f1:
+        best_f1, best_thresh = f1, t
+
+<span class="fn">print</span>(<span class="st">f"\nBest F1={best_f1:.3f} at threshold={best_thresh:.2f}"</span>)</pre>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(6)">← F1 Score</button><button class="btn btn-primary" onclick="goTo(8)">Next: ROC & AUC →</button></div>
+    </div>
+
+    <!-- ══ PAGE 8: ROC-AUC ══ -->
+    <div class="page" id="page8">
+      <div class="page-tag">📈 Curve Metric 1</div>
+      <h1 class="page-title">ROC Curve <span>&amp; AUC</span></h1>
+      <p class="page-sub">The ROC (Receiver Operating Characteristic) curve plots True Positive Rate vs False Positive Rate at every threshold. AUC (Area Under Curve) summarises the entire curve in one number — <strong>threshold-independent</strong> classifier performance.</p>
+      <div class="analogy">
+        <div class="em">📈</div>
+        <p>ROC-AUC answers: <strong>"How well can this classifier rank positives above negatives?"</strong> AUC=0.5 means your model is as good as random guessing. AUC=1.0 means perfect. AUC=0.85 means 85% of the time, a randomly selected positive example is ranked higher than a randomly selected negative. <strong>No threshold choice needed!</strong></p>
+      </div>
+      <div class="card">
+        <div class="card-title">📈 Interactive ROC Curve Explorer <span class="pill pill-teal">Live AUC</span></div>
+        <div class="sl-row"><span class="sl-label">Model discrimination power</span><input type="range" id="rocPower" min="0.5" max="1.0" value="0.8" step="0.01" oninput="drawROC()"><span class="sl-val" id="rocPowerV">0.80</span></div>
+        <div class="sl-row"><span class="sl-label">Class imbalance ratio</span><input type="range" id="rocImbal" min="0.1" max="0.9" value="0.5" step="0.05" oninput="drawROC()"><span class="sl-val" id="rocImbalV">0.50</span></div>
+        <canvas id="rocCanvas" height="340" style="width:100%;border-radius:var(--rs);border:1px solid var(--border)"></canvas>
+        <div class="chart-bar">
+          <div class="ctag">AUC: <span id="rocAUC">—</span></div>
+          <div class="ctag">Current FPR: <span id="rocFPR">—</span></div>
+          <div class="ctag">Current TPR: <span id="rocTPR">—</span></div>
+          <div class="ctag">Youden's J: <span id="rocJ">—</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">🔍 How to Read the ROC Curve</div>
+        <div class="g3">
+          <div style="padding:14px;background:var(--green-bg);border:1px solid var(--green-l);border-radius:var(--rs)">
+            <div style="font-weight:700;font-size:13px;color:var(--green-d);margin-bottom:5px">AUC = 1.0 🏆</div>
+            <p style="font-size:12px;color:var(--muted);line-height:1.5">Perfect classifier. Hugs the top-left corner. Model perfectly separates all positives from negatives at some threshold.</p>
+          </div>
+          <div style="padding:14px;background:var(--amber-bg);border:1px solid var(--amber-md);border-radius:var(--rs)">
+            <div style="font-weight:700;font-size:13px;color:#92400e;margin-bottom:5px">AUC = 0.5 ⚠️</div>
+            <p style="font-size:12px;color:var(--muted);line-height:1.5">Random guessing. Diagonal line (y=x). Your model has zero discriminative ability — might as well flip a coin.</p>
+          </div>
+          <div style="padding:14px;background:var(--red-bg);border:1px solid var(--red-md);border-radius:var(--rs)">
+            <div style="font-weight:700;font-size:13px;color:#dc2626;margin-bottom:5px">AUC &lt; 0.5 💥</div>
+            <p style="font-size:12px;color:var(--muted);line-height:1.5">Model is WORSE than random. Predictions are systematically wrong. Flip the predictions to get a good model!</p>
+          </div>
+        </div>
+        <div class="table-wrap" style="margin-top:14px">
+          <table>
+            <tr><th>AUC Range</th><th>Interpretation</th><th>Typical Use</th></tr>
+            <tr><td>0.90 – 1.00</td><td>Excellent</td><td>Medical diagnostics, credit scoring</td></tr>
+            <tr><td>0.80 – 0.90</td><td>Good</td><td>Most ML applications</td></tr>
+            <tr><td>0.70 – 0.80</td><td>Fair</td><td>Baseline acceptable</td></tr>
+            <tr><td>0.60 – 0.70</td><td>Poor</td><td>Needs improvement</td></tr>
+            <tr><td>0.50 – 0.60</td><td>Fail</td><td>Essentially random</td></tr>
+          </table>
+        </div>
+        <div class="warn-box">⚠️ <strong>ROC-AUC is misleading on heavily imbalanced datasets.</strong> A model that always predicts Negative on a 99:1 dataset can still get AUC ≈ 0.5. For imbalanced data, use PR-AUC instead!</div>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header"><div class="dots"><span class="dr"></span><span class="dy"></span><span class="dg"></span></div><span class="clang">python — ROC Curve &amp; AUC</span><button class="cpybtn" onclick="cpyCode('cROC',this)">📋 Copy</button></div>
+        <pre id="cROC"><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> roc_curve, roc_auc_score
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+
+<span class="cm"># Needs probabilities, not hard labels</span>
+y_proba = model.<span class="fn">predict_proba</span>(X_test)[:,<span class="nm">1</span>]
+auc = <span class="fn">roc_auc_score</span>(y_test, y_proba)
+<span class="fn">print</span>(<span class="st">f"AUC = {auc:.3f}"</span>)
+
+<span class="cm"># Plot ROC curve</span>
+fpr, tpr, thresholds = <span class="fn">roc_curve</span>(y_test, y_proba)
+
+plt.<span class="fn">figure</span>(figsize=(<span class="nm">6</span>,<span class="nm">6</span>))
+plt.<span class="fn">plot</span>(fpr, tpr, label=<span class="st">f'ROC (AUC={auc:.3f})'</span>, lw=<span class="nm">2</span>)
+plt.<span class="fn">plot</span>([<span class="nm">0</span>,<span class="nm">1</span>], [<span class="nm">0</span>,<span class="nm">1</span>], <span class="st">'--'</span>, label=<span class="st">'Random (AUC=0.5)'</span>)
+plt.<span class="fn">xlabel</span>(<span class="st">'False Positive Rate'</span>)
+plt.<span class="fn">ylabel</span>(<span class="st">'True Positive Rate'</span>)
+plt.<span class="fn">legend</span>(); plt.<span class="fn">show</span>()
+
+<span class="cm"># Best threshold: Youden's J = TPR - FPR</span>
+j_scores = tpr - fpr
+best_thresh = thresholds[np.<span class="fn">argmax</span>(j_scores)]
+<span class="fn">print</span>(<span class="st">f"Best threshold: {best_thresh:.3f}"</span>)</pre>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(7)">← Threshold Effect</button><button class="btn btn-primary" onclick="goTo(9)">Next: PR Curve →</button></div>
+    </div>
+
+    <!-- ══ PAGE 9: PR CURVE ══ -->
+    <div class="page" id="page9">
+      <div class="page-tag">📉 Curve Metric 2</div>
+      <h1 class="page-title">Precision-Recall <span>Curve &amp; PR-AUC</span></h1>
+      <p class="page-sub">The PR curve plots Precision vs Recall at every threshold. PR-AUC is superior to ROC-AUC for <strong>imbalanced datasets</strong> because it focuses on the minority class — the one you actually care about.</p>
+      <div class="analogy">
+        <div class="em">🔬</div>
+        <p>In fraud detection with 0.1% fraud rate, ROC-AUC rewards models for correctly predicting 99.9% non-fraud. PR-AUC only cares about <strong>how well you find the frauds</strong>. A naive "never fraud" classifier has 0% recall — PR-AUC immediately reveals this failure while ROC-AUC might still show AUC=0.7.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">📉 Interactive PR Curve <span class="pill pill-pink">Compare with ROC</span></div>
+        <div class="g2" style="gap:16px">
+          <div>
+            <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.08em">Precision-Recall Curve</div>
+            <canvas id="prCanvas" height="260" style="width:100%;border-radius:var(--rs);border:1px solid var(--border)"></canvas>
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.08em">ROC Curve (same model)</div>
+            <canvas id="roc2Canvas" height="260" style="width:100%;border-radius:var(--rs);border:1px solid var(--border)"></canvas>
+          </div>
+        </div>
+        <div class="sl-row" style="margin-top:12px"><span class="sl-label">Positive class prevalence (%)</span><input type="range" id="prPrevalence" min="1" max="50" value="10" step="1" oninput="drawPRCurve()"><span class="sl-val" id="prPrevV">10%</span></div>
+        <div class="sl-row"><span class="sl-label">Model quality</span><input type="range" id="prQuality" min="0.5" max="1.0" value="0.85" step="0.01" oninput="drawPRCurve()"><span class="sl-val" id="prQualV">0.85</span></div>
+        <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);margin-top:12px">
+          <div class="stat-box"><div class="stat-val" style="color:var(--pink)" id="prAUC">—</div><div class="stat-lbl">PR-AUC</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--teal)" id="roc2AUC">—</div><div class="stat-lbl">ROC-AUC</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--green-l)" id="prBaseline">—</div><div class="stat-lbl">Random PR Baseline</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--amber)" id="prAdvantage">—</div><div class="stat-lbl">PR vs ROC Advantage</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">⚖️ ROC-AUC vs PR-AUC — When to Use Which?</div>
+        <div class="table-wrap">
+          <table>
+            <tr><th>Scenario</th><th>Recommended</th><th>Why</th></tr>
+            <tr><td>Balanced classes (50:50 or similar)</td><td><strong style="color:var(--teal)">ROC-AUC</strong></td><td>Both metrics work well; ROC is more established and interpretable</td></tr>
+            <tr><td>Imbalanced classes (fraud, disease, anomaly)</td><td><strong style="color:var(--pink)">PR-AUC</strong></td><td>ROC-AUC is optimistic on negatives; PR focuses on positive class quality</td></tr>
+            <tr><td>Care about minority class performance</td><td><strong style="color:var(--pink)">PR-AUC</strong></td><td>PR directly measures minority-class precision and recall</td></tr>
+            <tr><td>Comparing classifiers regardless of threshold</td><td><strong style="color:var(--teal)">ROC-AUC</strong></td><td>Well-established, widely understood, probabilistic interpretation</td></tr>
+            <tr><td>Medical diagnosis (rare disease)</td><td><strong style="color:var(--pink)">PR-AUC</strong> + Recall</td><td>Positive class (disease) is rare and high-stakes</td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header"><div class="dots"><span class="dr"></span><span class="dy"></span><span class="dg"></span></div><span class="clang">python — PR Curve &amp; Average Precision</span><button class="cpybtn" onclick="cpyCode('cPR',this)">📋 Copy</button></div>
+        <pre id="cPR"><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> (precision_recall_curve,
+                               average_precision_score)
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+
+y_proba = model.<span class="fn">predict_proba</span>(X_test)[:,<span class="nm">1</span>]
+
+<span class="cm"># Average Precision = PR-AUC</span>
+ap = <span class="fn">average_precision_score</span>(y_test, y_proba)
+<span class="fn">print</span>(<span class="st">f"PR-AUC (Avg Precision) = {ap:.3f}"</span>)
+
+<span class="cm"># Get the curve</span>
+prec, rec, thresholds = <span class="fn">precision_recall_curve</span>(y_test, y_proba)
+
+plt.<span class="fn">figure</span>(figsize=(<span class="nm">6</span>,<span class="nm">6</span>))
+plt.<span class="fn">plot</span>(rec, prec, label=<span class="st">f'PR curve (AP={ap:.3f})'</span>)
+plt.<span class="fn">axhline</span>(y=y_test.<span class="fn">mean</span>(), ls=<span class="st">'--'</span>,
+             label=<span class="st">f'Random ({y_test.mean():.2f})'</span>)
+plt.<span class="fn">xlabel</span>(<span class="st">'Recall'</span>)
+plt.<span class="fn">ylabel</span>(<span class="st">'Precision'</span>)
+plt.<span class="fn">legend</span>(); plt.<span class="fn">show</span>()</pre>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(8)">← ROC-AUC</button><button class="btn btn-primary" onclick="goTo(10)">Next: Multiclass →</button></div>
+    </div>
+
+    <!-- ══ PAGE 10: MULTICLASS ══ -->
+    <div class="page" id="page10">
+      <div class="page-tag">🌐 Advanced</div>
+      <h1 class="page-title">Multiclass <span>Metrics</span></h1>
+      <p class="page-sub">When you have 3 or more classes, binary metrics need to be averaged across classes. Three strategies — Macro, Micro, and Weighted — each tell different stories.</p>
+      <div class="analogy">
+        <div class="em">🏫</div>
+        <p>Grading 3 subjects (Math, Science, Arts) with 30/20/5 students respectively. <strong>Macro average:</strong> treat all subjects equally, average scores. <strong>Weighted average:</strong> weight by student count. <strong>Micro average:</strong> pool all students, compute globally. When Arts is failing, macro exposes it but weighted hides it.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">🌐 Averaging Strategies — Interactive <span class="pill pill-cyan">3-Class Example</span></div>
+        <div class="sl-row"><span class="sl-label">Class A precision</span><input type="range" id="mcA" min="0.1" max="1.0" value="0.9" step="0.01" oninput="drawMulticlass()"><span class="sl-val" id="mcAV">0.90</span></div>
+        <div class="sl-row"><span class="sl-label">Class B precision</span><input type="range" id="mcB" min="0.1" max="1.0" value="0.7" step="0.01" oninput="drawMulticlass()"><span class="sl-val" id="mcBV">0.70</span></div>
+        <div class="sl-row"><span class="sl-label">Class C precision</span><input type="range" id="mcC" min="0.1" max="1.0" value="0.4" step="0.01" oninput="drawMulticlass()"><span class="sl-val" id="mcCV">0.40</span></div>
+        <div class="sl-row"><span class="sl-label">Class C support (samples)</span><input type="range" id="mcCsup" min="5" max="200" value="10" step="5" oninput="drawMulticlass()"><span class="sl-val" id="mcCsupV">10</span></div>
+        <canvas id="mcCanvas" height="200" style="width:100%;border-radius:var(--rs);border:1px solid var(--border)"></canvas>
+        <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);margin-top:10px">
+          <div class="stat-box"><div class="stat-val" style="color:var(--cyan)" id="mcMacro">—</div><div class="stat-lbl">Macro Avg</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--pink)" id="mcWeighted">—</div><div class="stat-lbl">Weighted Avg</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--amber)" id="mcMicro">—</div><div class="stat-lbl">Micro Avg</div></div>
+        </div>
+        <div id="mcDesc" style="margin-top:10px;font-size:12px;color:var(--muted);padding:10px 14px;background:var(--surface2);border-radius:var(--rs)"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">📊 MCC — Matthews Correlation Coefficient</div>
+        <div class="g2">
+          <div>
+            <p style="font-size:13px;color:var(--muted);line-height:1.7">MCC is the <strong>gold standard</strong> for imbalanced classification. Uses all four cells of the confusion matrix and produces a value from -1 to +1, similar to a correlation coefficient.</p>
+            <div style="font-family:'Fira Code',monospace;font-size:13px;background:var(--surface2);padding:12px;border-radius:var(--rs);margin:10px 0;border:1px solid var(--border)">MCC = (TP·TN − FP·FN) / √((TP+FP)(TP+FN)(TN+FP)(TN+FN))</div>
+            <ul style="list-style:none;display:flex;flex-direction:column;gap:7px;font-size:12px;color:var(--muted)">
+              <li>• <strong>MCC = +1</strong>: Perfect prediction</li>
+              <li>• <strong>MCC = 0</strong>: No better than random</li>
+              <li>• <strong>MCC = -1</strong>: Completely wrong</li>
+              <li>• Works even when classes are imbalanced!</li>
+            </ul>
+          </div>
+          <div>
+            <div class="code-wrap" style="margin:0">
+              <div class="code-header"><div class="dots"><span class="dr"></span><span class="dy"></span><span class="dg"></span></div><span class="clang">python — All Multiclass Metrics</span></div>
+              <pre><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> (
+    classification_report,
+    matthews_corrcoef,
+    cohen_kappa_score
+)
+
+y_pred = model.<span class="fn">predict</span>(X_test)
+
+<span class="cm"># Full report: all strategies</span>
+<span class="fn">print</span>(<span class="fn">classification_report</span>(
+    y_test, y_pred,
+    target_names=[<span class="st">'Cat'</span>,<span class="st">'Dog'</span>,<span class="st">'Bird'</span>]))
+
+<span class="cm"># MCC — gold standard for imbalanced</span>
+mcc = <span class="fn">matthews_corrcoef</span>(y_test, y_pred)
+<span class="fn">print</span>(<span class="st">f"MCC = {mcc:.3f}"</span>)
+
+<span class="cm"># Cohen's Kappa — accounts for chance</span>
+kappa = <span class="fn">cohen_kappa_score</span>(y_test, y_pred)
+<span class="fn">print</span>(<span class="st">f"Kappa = {kappa:.3f}"</span>)</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(9)">← PR Curve</button><button class="btn btn-primary" onclick="goTo(11)">Next: When to Use What? →</button></div>
+    </div>
+
+    <!-- ══ PAGE 11: WHEN TO USE ══ -->
+    <div class="page" id="page11">
+      <div class="page-tag">⚖️ Decision Guide</div>
+      <h1 class="page-title">When to Use <span>Which Metric?</span></h1>
+      <p class="page-sub">The right metric depends entirely on your problem, class balance, and the cost of different error types. This guide helps you pick correctly every time.</p>
+      <div class="card">
+        <div class="card-title">🌳 Interactive Metric Selector</div>
+        <div id="dqWrap" style="display:flex;flex-direction:column;gap:12px">
+          <div style="padding:14px 18px;background:var(--surface2);border-radius:var(--rs);border:1px solid var(--border)">
+            <div style="font-weight:700;font-size:13px;margin-bottom:10px">Q1: Are your classes imbalanced?</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button class="btn btn-sm btn-secondary" onclick="dqa(1,'yes')">Yes — minority class &lt;20%</button>
+              <button class="btn btn-sm btn-secondary" onclick="dqa(1,'no')">No — roughly balanced</button>
+            </div>
+          </div>
+          <div id="dq2" style="display:none;padding:14px 18px;background:var(--surface2);border-radius:var(--rs);border:1px solid var(--border)">
+            <div style="font-weight:700;font-size:13px;margin-bottom:10px">Q2: Which error is more costly?</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button class="btn btn-sm btn-secondary" onclick="dqa(2,'fp')">False Positive (false alarm)</button>
+              <button class="btn btn-sm btn-secondary" onclick="dqa(2,'fn')">False Negative (missed case)</button>
+              <button class="btn btn-sm btn-secondary" onclick="dqa(2,'equal')">Both equally costly</button>
+            </div>
+          </div>
+          <div id="dq3" style="display:none;padding:14px 18px;background:var(--surface2);border-radius:var(--rs);border:1px solid var(--border)">
+            <div style="font-weight:700;font-size:13px;margin-bottom:10px">Q3: Do you have a fixed threshold or need threshold-free comparison?</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button class="btn btn-sm btn-secondary" onclick="dqa(3,'fixed')">Fixed threshold (production system)</button>
+              <button class="btn btn-sm btn-secondary" onclick="dqa(3,'free')">Threshold-free comparison</button>
+            </div>
+          </div>
+          <div id="dqResult" style="display:none;padding:18px 22px;border-radius:var(--rs);border:2px solid var(--green-l);background:var(--green-bg)"></div>
+          <button id="dqReset" onclick="resetDQ()" style="display:none" class="btn btn-sm btn-secondary">🔄 Start Over</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">📋 Complete Metric Selection Table</div>
+        <div class="table-wrap">
+          <table>
+            <tr><th>Use Case</th><th>Primary Metric</th><th>Secondary</th><th>Why</th></tr>
+            <tr><td>Email spam filter</td><td><strong style="color:var(--green)">Precision</strong></td><td>F1, Accuracy</td><td>Don't block real emails (FP = disaster)</td></tr>
+            <tr><td>Cancer screening</td><td><strong style="color:var(--orange)">Recall</strong></td><td>F2, PR-AUC</td><td>Never miss a cancer case (FN = death)</td></tr>
+            <tr><td>Fraud detection</td><td><strong style="color:var(--pink)">PR-AUC</strong></td><td>F1, MCC</td><td>Rare event, care about minority class</td></tr>
+            <tr><td>Image classification (balanced)</td><td><strong style="color:var(--blue)">Accuracy</strong></td><td>ROC-AUC</td><td>Balanced classes, all errors equal</td></tr>
+            <tr><td>Customer churn prediction</td><td><strong style="color:var(--purple)">F1</strong></td><td>PR-AUC</td><td>Balance catching churners vs bothering loyal</td></tr>
+            <tr><td>Comparing 2 classifiers</td><td><strong style="color:var(--teal)">ROC-AUC</strong></td><td>PR-AUC</td><td>Threshold-independent, probabilistic</td></tr>
+            <tr><td>Imbalanced multi-class</td><td><strong style="color:var(--amber)">MCC</strong></td><td>Macro F1</td><td>MCC uses all confusion matrix cells</td></tr>
+            <tr><td>Medical test quality</td><td><strong style="color:var(--orange)">Recall</strong> + <strong style="color:var(--cyan)">Specificity</strong></td><td>ROC-AUC</td><td>Both sensitivity and specificity matter</td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header"><div class="dots"><span class="dr"></span><span class="dy"></span><span class="dg"></span></div><span class="clang">python — Complete Classification Report</span><button class="cpybtn" onclick="cpyCode('cAll',this)">📋 Copy</button></div>
+        <pre id="cAll"><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> (
+    confusion_matrix, classification_report,
+    accuracy_score, precision_score, recall_score,
+    f1_score, roc_auc_score, average_precision_score,
+    matthews_corrcoef, cohen_kappa_score, log_loss
+)
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+y_proba = model.<span class="fn">predict_proba</span>(X_test)[:,<span class="nm">1</span>]
+y_pred  = model.<span class="fn">predict</span>(X_test)
+
+<span class="kw">def</span> <span class="fn">full_report</span>(y_true, y_pred, y_proba):
+    tn,fp,fn,tp = confusion_matrix(y_true,y_pred).<span class="fn">ravel</span>()
+    <span class="fn">print</span>(<span class="st">"="</span>*<span class="nm">50</span>)
+    <span class="fn">print</span>(<span class="st">f"Confusion Matrix: TP={tp} TN={tn} FP={fp} FN={fn}"</span>)
+    <span class="fn">print</span>(<span class="st">f"Accuracy    : {accuracy_score(y_true,y_pred):.4f}"</span>)
+    <span class="fn">print</span>(<span class="st">f"Precision   : {precision_score(y_true,y_pred):.4f}"</span>)
+    <span class="fn">print</span>(<span class="st">f"Recall      : {recall_score(y_true,y_pred):.4f}"</span>)
+    <span class="fn">print</span>(<span class="st">f"Specificity : {tn/(tn+fp):.4f}"</span>)
+    <span class="fn">print</span>(<span class="st">f"F1 Score    : {f1_score(y_true,y_pred):.4f}"</span>)
+    <span class="fn">print</span>(<span class="st">f"MCC         : {matthews_corrcoef(y_true,y_pred):.4f}"</span>)
+    <span class="fn">print</span>(<span class="st">f"Kappa       : {cohen_kappa_score(y_true,y_pred):.4f}"</span>)
+    <span class="fn">print</span>(<span class="st">f"ROC-AUC     : {roc_auc_score(y_true,y_proba):.4f}"</span>)
+    <span class="fn">print</span>(<span class="st">f"PR-AUC      : {average_precision_score(y_true,y_proba):.4f}"</span>)
+    <span class="fn">print</span>(<span class="st">f"Log Loss    : {log_loss(y_true,y_proba):.4f}"</span>)
+    <span class="fn">print</span>(<span class="st">"="</span>*<span class="nm">50</span>)
+
+<span class="fn">full_report</span>(y_test, y_pred, y_proba)</pre>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(10)">← Multiclass</button><button class="btn btn-primary" onclick="goTo(12)">Take the Quiz →</button></div>
+    </div>
+
+    <!-- ══ PAGE 12: QUIZ ══ -->
+    <div class="page" id="page12">
+      <div class="page-tag">🧠 Quiz</div>
+      <h1 class="page-title">Test Your <span>Knowledge</span></h1>
+      <p class="page-sub">8 scenario-based questions covering all classification metrics!</p>
+      <div id="quizWrap">
+        <div class="quiz-card">
+          <div class="q-dots" id="qDots"></div>
+          <div class="q-num" id="qNum">Question 1 of 8</div>
+          <div class="q-text" id="qText"></div>
+          <div class="q-opts" id="qOpts"></div>
+          <div class="q-fb" id="qFb"></div>
+          <div style="display:flex;justify-content:flex-end;margin-top:16px">
+            <button class="btn btn-primary" id="qNextBtn" style="display:none" onclick="nextQ()">Next →</button>
+          </div>
+        </div>
+      </div>
+      <div id="scoreWrap" style="display:none">
+        <div class="score-screen">
+          <div class="score-circle"><div class="sc-num" id="scNum">0</div><div class="sc-den">out of 8</div></div>
+          <h2 style="font-family:'Cabinet Grotesk',sans-serif;font-size:24px;font-weight:800;margin-bottom:7px" id="scTitle"></h2>
+          <p style="color:var(--muted);font-size:14px;margin-bottom:22px" id="scMsg"></p>
+          <div style="display:flex;gap:12px;justify-content:center">
+            <button class="btn btn-outline" onclick="initQuiz()">🔄 Retry</button>
+            <button class="btn btn-primary" onclick="goTo(13)">Complete! 🎉</button>
+          </div>
+        </div>
+      </div>
+      <div class="page-nav"><button class="btn btn-secondary" onclick="goTo(11)">← Back</button><div></div></div>
+    </div>
+
+    <!-- ══ PAGE 13: COMPLETION ══ -->
+    <div class="page" id="page13">
+      <div class="comp-wrap">
+        <span class="cel">🎉</span>
+        <h1 class="page-title" style="margin-bottom:8px">Module <span>Complete!</span></h1>
+        <p class="page-sub" style="margin:0 auto;max-width:560px">You now deeply understand all classification evaluation metrics — TP/TN/FP/FN, Accuracy, Precision, Recall, F1, ROC-AUC, PR-AUC, MCC, and when to use each.</p>
+        <div class="card" style="max-width:680px;margin:22px auto;text-align:left">
+          <div class="card-title">🏅 Skills Mastered</div>
+          <div class="skills-grid">
+            <span class="sk-tag" style="border-color:#93c5fd">🔲 Confusion Matrix</span>
+            <span class="sk-tag" style="border-color:var(--blue-l)">🎯 Accuracy</span>
+            <span class="sk-tag" style="border-color:var(--green-l)">🎣 Precision</span>
+            <span class="sk-tag" style="border-color:#fdba74">🔍 Recall</span>
+            <span class="sk-tag" style="border-color:var(--purple-md)">⚖️ F1 Score</span>
+            <span class="sk-tag" style="border-color:var(--purple-md)">🔢 F-Beta Score</span>
+            <span class="sk-tag" style="border-color:#a5f3fc">🎚️ Threshold Tuning</span>
+            <span class="sk-tag" style="border-color:#5eead4">📈 ROC Curve</span>
+            <span class="sk-tag" style="border-color:#5eead4">📊 AUC Score</span>
+            <span class="sk-tag" style="border-color:#f9a8d4">📉 PR Curve</span>
+            <span class="sk-tag" style="border-color:#f9a8d4">📊 PR-AUC</span>
+            <span class="sk-tag" style="border-color:#fde68a">🌐 Macro/Micro/Weighted Avg</span>
+            <span class="sk-tag" style="border-color:var(--amber-md)">🏅 MCC</span>
+            <span class="sk-tag" style="border-color:var(--green-l)">⚖️ When to Use What</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;justify-content:center;margin-top:26px">
+          <button class="btn btn-outline" onclick="restartModule()">🔄 Restart</button>
+          <button class="btn btn-primary" onclick="confetti()">🎊 Celebrate!</button>
+        </div>
+        <div style="margin:34px auto 0;padding:18px;background:linear-gradient(135deg,var(--green-bg),var(--blue-bg));border-radius:var(--r);border:1px solid var(--border);max-width:420px">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:3px">Created by</div>
+          
+          <div style="font-size:12px;color:var(--muted)">HCL GUVI</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+/* ─────────────── NAVIGATION ─────────────── */
+let cur=0, visited=new Set([0]);
+const TOTAL_PAGES=14;
+
+function goTo(n){
+  document.getElementById('page'+cur).classList.remove('active');
+  document.getElementById('nav'+cur).classList.remove('active');
+  cur=n; visited.add(n);
+  document.getElementById('page'+n).classList.add('active');
+  document.getElementById('nav'+n).classList.add('active');
+  document.getElementById('mainEl').scrollTop=0;
+  visited.forEach(v=>{
+    if(v===cur)return;
+    const el=document.getElementById('nav'+v);
+    if(el&&!el.querySelector('.sb-done')){
+      const d=document.createElement('div');d.className='sb-done';d.textContent='✓';el.appendChild(d);
+    }
+  });
+  updateProg();
+  const draws={1:()=>updatePG(),3:()=>setTimeout(drawAccViz,100),4:()=>setTimeout(drawPrecViz,100),
+               5:()=>setTimeout(()=>{drawRecViz();drawTradeoff();},100),
+               6:()=>setTimeout(drawF1Viz,100),
+               7:()=>setTimeout(()=>{initThreshold();updateThreshold();},100),
+               8:()=>setTimeout(drawROC,100),
+               9:()=>setTimeout(drawPRCurve,100),
+               10:()=>setTimeout(drawMulticlass,100),
+               12:()=>initQuiz(),
+               13:()=>setTimeout(confetti,400)};
+  if(draws[n]) draws[n]();
+}
+
+function updateProg(){
+  const p=Math.round(visited.size/TOTAL_PAGES*100);
+  document.getElementById('progFill').style.width=p+'%';
+  document.getElementById('progTxt').textContent=p+'%';
+}
+
+function cpyCode(id,btn){
+  navigator.clipboard.writeText(document.getElementById(id).innerText).then(()=>{
+    btn.textContent='✅ Copied!'; setTimeout(()=>btn.textContent='📋 Copy',2000);
+  });
+}
+function restartModule(){visited=new Set([0]);document.querySelectorAll('.sb-done').forEach(e=>e.remove());goTo(0);}
+
+/* ─────────────── METRIC CALCULATIONS ─────────────── */
+function calcAll(tp,tn,fp,fn){
+  const total=tp+tn+fp+fn;
+  const acc=total?((tp+tn)/total):0;
+  const prec=(tp+fp)?tp/(tp+fp):0;
+  const rec=(tp+fn)?tp/(tp+fn):0;
+  const spec=(tn+fp)?tn/(tn+fp):0;
+  const fpr=(tn+fp)?fp/(tn+fp):0;
+  const f1=(prec+rec)?2*prec*rec/(prec+rec):0;
+  const mcc_d=Math.sqrt((tp+fp)*(tp+fn)*(tn+fp)*(tn+fn));
+  const mcc=mcc_d?(tp*tn-fp*fn)/mcc_d:0;
+  return{acc,prec,rec,spec,fpr,f1,mcc,total,P:tp+fn,N:tn+fp};
+}
+
+/* ─────────────── PLAYGROUND ─────────────── */
+function loadPreset(s){
+  const presets={
+    balanced:{tp:80,tn:85,fp:15,fn:20},
+    imbalanced:{tp:5,tn:495,fp:5,fn:5},
+    highPrecision:{tp:90,tn:100,fp:3,fn:30},
+    highRecall:{tp:95,tn:60,fp:50,fn:5},
+    spam:{tp:70,tn:200,fp:5,fn:30},
+    cancer:{tp:40,tn:900,fp:20,fn:10}
+  };
+  if(!presets[s])return;
+  const p=presets[s];
+  document.getElementById('pgTP').value=p.tp;
+  document.getElementById('pgTN').value=p.tn;
+  document.getElementById('pgFP').value=p.fp;
+  document.getElementById('pgFN').value=p.fn;
+  updatePG();
+}
+
+function updatePG(){
+  const tp=+document.getElementById('pgTP').value;
+  const tn=+document.getElementById('pgTN').value;
+  const fp=+document.getElementById('pgFP').value;
+  const fn=+document.getElementById('pgFN').value;
+  document.getElementById('pgTPV').textContent=tp;
+  document.getElementById('pgTNV').textContent=tn;
+  document.getElementById('pgFPV').textContent=fp;
+  document.getElementById('pgFNV').textContent=fn;
+  document.getElementById('pgCMtp').textContent=tp;
+  document.getElementById('pgCMtn').textContent=tn;
+  document.getElementById('pgCMfp').textContent=fp;
+  document.getElementById('pgCMfn').textContent=fn;
+  const m=calcAll(tp,tn,fp,fn);
+  const f=v=>isNaN(v)||!isFinite(v)?'—':v.toFixed(3);
+  document.getElementById('pgACC').textContent=f(m.acc);
+  document.getElementById('pgPREC').textContent=f(m.prec);
+  document.getElementById('pgREC').textContent=f(m.rec);
+  document.getElementById('pgF1').textContent=f(m.f1);
+  document.getElementById('pgSPEC').textContent=f(m.spec);
+  document.getElementById('pgFPR').textContent=f(m.fpr);
+  document.getElementById('pgMCC').textContent=f(m.mcc);
+  document.getElementById('pgPOS').textContent=m.P;
+  document.getElementById('pgNEG').textContent=m.N;
+  document.getElementById('pgBALANCE').textContent=(m.P&&m.N)?(m.P+':'+m.N):'—';
+  let insight='';
+  if(m.acc>0.95&&m.rec<0.5) insight='⚠️ High accuracy but low recall — likely class imbalance. The model ignores the minority class!';
+  else if(m.prec>0.9&&m.rec<0.5) insight='🎣 High precision, low recall — model is very conservative. Predicts Positive rarely but usually correctly.';
+  else if(m.rec>0.9&&m.prec<0.5) insight='🔍 High recall, low precision — model casts wide net. Catches most positives but with many false alarms.';
+  else if(m.f1>0.85) insight='✅ Excellent F1 Score! Model balances precision and recall well.';
+  else if(m.mcc<0.3) insight='🔴 Low MCC — model is not reliably discriminating classes, possibly affected by imbalance.';
+  else insight=`Model has Precision=${f(m.prec)}, Recall=${f(m.rec)}, F1=${f(m.f1)}, MCC=${f(m.mcc)}.`;
+  document.getElementById('pgInsight').textContent=insight;
+}
+
+/* ─────────────── ACCURACY VIZ ─────────────── */
+function drawAccViz(){
+  const c=document.getElementById('accCanvas'); if(!c)return;
+  const w=c.parentElement.clientWidth||500; c.width=w; c.height=200;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#f8fafc'; ctx.fillRect(0,0,w,200);
+  const imb=parseInt(document.getElementById('accImbalance').value);
+  document.getElementById('accImbalV').textContent=imb+'%';
+  const total=1000, minority=Math.round(total*imb/100), majority=total-minority;
+  const acc_lazy=(majority/total);
+  const bw=w-60;
+  // Bar: class distribution
+  ctx.fillStyle='rgba(59,130,246,0.7)';ctx.fillRect(30,30,bw*(majority/total),35);
+  ctx.fillStyle='rgba(239,68,68,0.7)';ctx.fillRect(30+bw*(majority/total),30,bw*(minority/total),35);
+  ctx.fillStyle='#0f172a';ctx.font='11px Nunito,sans-serif';ctx.textAlign='left';
+  ctx.fillText(`Majority class: ${majority} (${(100-imb)}%)`,32,22);
+  ctx.fillStyle='#1e40af'; ctx.fillText('⬛ Negative',32,80);
+  ctx.fillStyle='#dc2626'; ctx.fillText('⬛ Positive (minority)',150,80);
+  // Accuracy of lazy model
+  const barH=30, barY=110;
+  const barW=bw*acc_lazy;
+  ctx.fillStyle=acc_lazy>0.85?'#22c55e':acc_lazy>0.7?'#f59e0b':'#ef4444';
+  ctx.fillRect(30,barY,barW,barH);
+  ctx.fillStyle='#0f172a';ctx.font='bold 13px Nunito';ctx.textAlign='center';
+  ctx.fillText(`Lazy Model Accuracy: ${(acc_lazy*100).toFixed(1)}%`,30+barW/2,barY+20);
+  ctx.fillStyle='#94a3b8';ctx.font='11px Nunito';ctx.textAlign='left';
+  ctx.fillText(`(Predicts "Negative" always — never finds a single positive!)`,30,155);
+  ctx.fillText(`Recall = 0.000   F1 = 0.000   MCC = 0.000`,30,172);
+  ctx.fillStyle=acc_lazy>0.9?'#dc2626':'#64748b';
+  ctx.font='bold 12px Nunito';
+  ctx.fillText(acc_lazy>0.9?'⚠️ 90%+ accuracy with zero real value — classic accuracy paradox!':'Moderate accuracy — still check precision and recall.',30,190);
+  document.getElementById('accDesc').textContent=`Lazy "always-negative" model: ${(acc_lazy*100).toFixed(1)}% accuracy. Minority class ${imb}%: every single minority-class prediction is missed (Recall=0, F1=0). ${acc_lazy>0.9?'This is the accuracy paradox — high accuracy hides complete model failure!':'Accuracy is somewhat meaningful here since classes are less imbalanced.'}`;
+}
+
+/* ─────────────── PRECISION VIZ ─────────────── */
+function drawPrecViz(){
+  const c=document.getElementById('precCanvas'); if(!c)return;
+  const w=c.parentElement.clientWidth||500; c.width=w; c.height=180;
+  const tp=+document.getElementById('precTP').value;
+  const fp=+document.getElementById('precFP').value;
+  document.getElementById('precTPV').textContent=tp;
+  document.getElementById('precFPV').textContent=fp;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#f8fafc'; ctx.fillRect(0,0,w,180);
+  const total=tp+fp, prec=total?tp/total:0;
+  const cellW=Math.min(20,(w-60)/(total||1));
+  const perRow=Math.floor((w-60)/cellW);
+  // Draw circles for predicted positives
+  let x=30,y=30;
+  for(let i=0;i<total&&i<120;i++){
+    const isTP=i<tp;
+    ctx.beginPath();ctx.arc(x+cellW/2,y+cellW/2,cellW*0.4,0,Math.PI*2);
+    ctx.fillStyle=isTP?'#22c55e':'#ef4444';ctx.fill();
+    ctx.strokeStyle='white';ctx.lineWidth=1;ctx.stroke();
+    x+=cellW;
+    if(x+cellW>w-30){x=30;y+=cellW+3;}
+    if(y>160) break;
+  }
+  // Summary line
+  ctx.fillStyle='#0f172a';ctx.font='bold 12px Nunito';ctx.textAlign='left';
+  ctx.fillText(`Predicted Positive: ${total} total`,30,y+cellW+16);
+  ctx.fillStyle='#22c55e';ctx.fillText(` ✅ TP=${tp}`,170,y+cellW+16);
+  ctx.fillStyle='#ef4444';ctx.fillText(` ❌ FP=${fp}`,230,y+cellW+16);
+  const pval=prec.toFixed(3);
+  document.getElementById('precVal').textContent=pval;
+  document.getElementById('precPP').textContent=total;
+  document.getElementById('precFPrate').textContent=(1-prec).toFixed(3);
+}
+
+/* ─────────────── RECALL VIZ ─────────────── */
+function drawRecViz(){
+  const c=document.getElementById('recCanvas'); if(!c)return;
+  const w=c.parentElement.clientWidth||500; c.width=w; c.height=180;
+  const tp=+document.getElementById('recTP').value;
+  const fn=+document.getElementById('recFN').value;
+  document.getElementById('recTPV').textContent=tp;
+  document.getElementById('recFNV').textContent=fn;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#f8fafc'; ctx.fillRect(0,0,w,180);
+  const total=tp+fn, rec=total?tp/total:0;
+  const cellW=Math.min(22,(w-60)/(total||1));
+  let x=30,y=30;
+  for(let i=0;i<total&&i<100;i++){
+    const isTP=i<tp;
+    ctx.beginPath();
+    if(isTP){ctx.arc(x+cellW/2,y+cellW/2,cellW*0.4,0,Math.PI*2);ctx.fillStyle='#22c55e';}
+    else{ctx.rect(x+2,y+2,cellW-4,cellW-4);ctx.fillStyle='#f97316';}
+    ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=1;ctx.stroke();
+    x+=cellW;
+    if(x+cellW>w-30){x=30;y+=cellW+3;}
+    if(y>155) break;
+  }
+  ctx.fillStyle='#0f172a';ctx.font='bold 12px Nunito';ctx.textAlign='left';
+  ctx.fillText(`All Actual Positives: ${total}`,30,y+cellW+16);
+  ctx.fillStyle='#22c55e';ctx.fillText(` ● Found (TP)=${tp}`,170,y+cellW+16);
+  ctx.fillStyle='#f97316';ctx.fillText(` ■ Missed (FN)=${fn}`,250,y+cellW+16);
+  document.getElementById('recVal').textContent=rec.toFixed(3);
+  document.getElementById('recTotal').textContent=total;
+  document.getElementById('recMissRate').textContent=(fn/total).toFixed(3);
+}
+
+/* ─────────────── PRECISION-RECALL TRADEOFF ─────────────── */
+function drawTradeoff(){
+  const c=document.getElementById('prTradeoffCanvas'); if(!c)return;
+  const w=c.parentElement.clientWidth||500; c.width=w; c.height=200;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#f8fafc'; ctx.fillRect(0,0,w,200);
+  const T=parseFloat(document.getElementById('tradeoffThresh').value);
+  document.getElementById('tradeoffV').textContent=T.toFixed(2);
+  // Generate P, R as function of threshold
+  const scX=t=>40+t*(w-60), scY=v=>180-v*160;
+  ctx.strokeStyle='#e2e8f0';ctx.lineWidth=1;
+  for(let i=0;i<=5;i++){ctx.beginPath();ctx.moveTo(scX(i/5),10);ctx.lineTo(scX(i/5),190);ctx.stroke();}
+  for(let i=0;i<=4;i++){ctx.beginPath();ctx.moveTo(30,scY(i/4));ctx.lineTo(w-10,scY(i/4));ctx.stroke();}
+  // Precision curve (rises as threshold increases)
+  ctx.strokeStyle='#22c55e';ctx.lineWidth=2.5;
+  ctx.beginPath();
+  for(let t=0;t<=100;t++){const x=t/100;const p=0.4+0.6*Math.pow(x,0.5);ctx.lineTo(scX(x),scY(Math.min(0.99,p)));}
+  ctx.stroke();
+  // Recall curve (falls as threshold increases)
+  ctx.strokeStyle='#f97316';ctx.lineWidth=2.5;
+  ctx.beginPath();
+  for(let t=0;t<=100;t++){const x=t/100;const r=1-Math.pow(x,0.5)*0.9;ctx.lineTo(scX(x),scY(Math.max(0.01,r)));}
+  ctx.stroke();
+  // F1 curve
+  ctx.strokeStyle='#7c3aed';ctx.lineWidth=2;ctx.setLineDash([4,2]);
+  ctx.beginPath();
+  for(let t=0;t<=100;t++){
+    const x=t/100;const p=0.4+0.6*Math.pow(x,0.5);const r=1-Math.pow(x,0.5)*0.9;
+    const f1=2*p*r/(p+r);ctx.lineTo(scX(x),scY(Math.max(0,f1)));
+  }
+  ctx.stroke();ctx.setLineDash([]);
+  // Current threshold
+  ctx.strokeStyle='#0f172a';ctx.lineWidth=2;ctx.setLineDash([3,3]);
+  ctx.beginPath();ctx.moveTo(scX(T),10);ctx.lineTo(scX(T),190);ctx.stroke();ctx.setLineDash([]);
+  const pT=0.4+0.6*Math.pow(T,0.5), rT=1-Math.pow(T,0.5)*0.9, f1T=2*pT*rT/(pT+rT);
+  document.getElementById('toPrec').textContent=pT.toFixed(3);
+  document.getElementById('toRec').textContent=rT.toFixed(3);
+  document.getElementById('toF1').textContent=f1T.toFixed(3);
+  ctx.font='11px Nunito';ctx.textAlign='left';
+  ctx.fillStyle='#22c55e';ctx.fillText('── Precision',30,14);
+  ctx.fillStyle='#f97316';ctx.fillText('── Recall',120,14);
+  ctx.fillStyle='#7c3aed';ctx.fillText('-- F1',200,14);
+}
+
+/* ─────────────── F1 VIZ ─────────────── */
+function drawF1Viz(){
+  const c=document.getElementById('f1Canvas'); if(!c)return;
+  const w=c.parentElement.clientWidth||500; c.width=w; c.height=200;
+  const P=parseFloat(document.getElementById('f1Prec').value);
+  const R=parseFloat(document.getElementById('f1Rec').value);
+  document.getElementById('f1PrecV').textContent=P.toFixed(2);
+  document.getElementById('f1RecV').textContent=R.toFixed(2);
+  const f1=2*P*R/(P+R), arith=(P+R)/2;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#f8fafc';ctx.fillRect(0,0,w,200);
+  // Three bars
+  const bars=[{label:'Precision',val:P,color:'#22c55e'},{label:'Recall',val:R,color:'#f97316'},
+              {label:'F1 (Harmonic)',val:f1,color:'#7c3aed'},{label:'Arith Mean',val:arith,color:'#94a3b8'}];
+  const bw=Math.floor((w-80)/bars.length)-10;
+  bars.forEach((b,i)=>{
+    const x=40+i*(bw+10);
+    const bh=b.val*150;
+    ctx.fillStyle=b.color+'33';ctx.fillRect(x,180-150,bw,150);
+    ctx.fillStyle=b.color;ctx.fillRect(x,180-bh,bw,bh);
+    ctx.fillStyle='#0f172a';ctx.font='bold 11px Nunito';ctx.textAlign='center';
+    ctx.fillText(b.val.toFixed(3),x+bw/2,180-bh-6);
+    ctx.fillStyle='#64748b';ctx.font='10px Nunito';
+    ctx.fillText(b.label,x+bw/2,196);
+  });
+  // Arrow showing F1 < arith
+  if(f1<arith-0.01){
+    ctx.fillStyle='#ef4444';ctx.font='11px Nunito';ctx.textAlign='center';
+    ctx.fillText('F1 < Arith Mean → Harmonic penalises imbalance!',w/2,20);
+  }
+  document.getElementById('f1PrecShow').textContent=P.toFixed(3);
+  document.getElementById('f1RecShow').textContent=R.toFixed(3);
+  document.getElementById('f1Show').textContent=f1.toFixed(3);
+  document.getElementById('f1ArithShow').textContent=arith.toFixed(3);
+  const diff=arith-f1;
+  document.getElementById('f1Desc').textContent=`F1=${f1.toFixed(3)} vs Arithmetic Mean=${arith.toFixed(3)}. Gap=${diff.toFixed(3)}. ${diff>0.05?'Large gap — significant imbalance between Precision and Recall. F1 penalises this heavily.':diff<0.01?'Tiny gap — Precision and Recall are very close, F1 ≈ Arithmetic Mean.':'Moderate gap — some imbalance. Improve the weaker metric to boost F1.'}`;
+}
+
+/* ─────────────── THRESHOLD SIMULATOR ─────────────── */
+const PATIENTS=[];
+function initThreshold(){
+  PATIENTS.length=0;
+  for(let i=0;i<60;i++){
+    const isPos=Math.random()<0.35;
+    const prob=isPos?Math.random()*0.5+0.3+Math.random()*0.2:Math.random()*0.4+0.05;
+    PATIENTS.push({actual:isPos?1:0,prob:Math.min(0.99,Math.max(0.01,prob))});
+  }
+  const dotsEl=document.getElementById('probDots');
+  dotsEl.innerHTML='';
+  PATIENTS.sort((a,b)=>b.prob-a.prob).forEach((p,i)=>{
+    const d=document.createElement('div');
+    d.className='prob-dot';
+    d.id='dot'+i;
+    d.title=`Prob: ${p.prob.toFixed(2)}, Actual: ${p.actual}`;
+    d.style.background=p.actual?'#ef4444':'#3b82f6';
+    d.textContent=p.prob.toFixed(2).slice(1);
+    dotsEl.appendChild(d);
+  });
+}
+function updateThreshold(){
+  const T=parseFloat(document.getElementById('threshSlider').value);
+  document.getElementById('threshV').textContent=T.toFixed(2);
+  let tp=0,tn=0,fp=0,fn=0;
+  PATIENTS.forEach((p,i)=>{
+    const pred=p.prob>=T?1:0;
+    const d=document.getElementById('dot'+i);
+    if(!d)return;
+    if(pred===1&&p.actual===1){tp++;d.style.opacity=1;d.style.border='3px solid #22c55e';}
+    else if(pred===0&&p.actual===0){tn++;d.style.opacity=0.5;d.style.border='3px solid rgba(255,255,255,.3)';}
+    else if(pred===1&&p.actual===0){fp++;d.style.opacity=1;d.style.border='3px solid #fbbf24';}
+    else{fn++;d.style.opacity=0.3;d.style.border='3px dashed #f97316';}
+  });
+  const m=calcAll(tp,tn,fp,fn);
+  document.getElementById('tpCount').textContent=tp;
+  document.getElementById('tnCount').textContent=tn;
+  document.getElementById('fpCount').textContent=fp;
+  document.getElementById('fnCount').textContent=fn;
+  document.getElementById('threshF1').textContent=m.f1.toFixed(3);
+  document.getElementById('threshPrec').textContent=m.prec.toFixed(3);
+  document.getElementById('threshRec').textContent=m.rec.toFixed(3);
+  document.getElementById('threshAcc').textContent=m.acc.toFixed(3);
+  drawThreshCanvas(tp,tn,fp,fn,T);
+}
+function drawThreshCanvas(tp,tn,fp,fn,T){
+  const c=document.getElementById('threshCanvas'); if(!c)return;
+  const w=c.parentElement.clientWidth||500; c.width=w; c.height=120;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#f8fafc';ctx.fillRect(0,0,w,120);
+  const metrics=[
+    {l:'Accuracy',v:(tp+tn)/(tp+tn+fp+fn)||0,c:'#3b82f6'},
+    {l:'Precision',v:tp/(tp+fp)||0,c:'#22c55e'},
+    {l:'Recall',v:tp/(tp+fn)||0,c:'#f97316'},
+    {l:'F1',v:2*tp/(2*tp+fp+fn)||0,c:'#7c3aed'},
+    {l:'Specificity',v:tn/(tn+fp)||0,c:'#14b8a6'},
+  ];
+  const bw=(w-60)/metrics.length;
+  metrics.forEach((m,i)=>{
+    const x=30+i*bw, bh=m.v*80;
+    ctx.fillStyle=m.c+'33';ctx.fillRect(x+3,100-80,bw-6,80);
+    ctx.fillStyle=m.c;ctx.fillRect(x+3,100-bh,bw-6,bh);
+    ctx.fillStyle='#0f172a';ctx.font='bold 10px Nunito';ctx.textAlign='center';
+    ctx.fillText(m.v.toFixed(2),x+bw/2,98-bh);
+    ctx.fillStyle='#64748b';ctx.font='10px Nunito';ctx.fillText(m.l,x+bw/2,114);
+  });
+  ctx.fillStyle='#0f172a';ctx.font='11px Nunito';ctx.textAlign='left';
+  ctx.fillText(`Threshold: ${T.toFixed(2)}`,10,14);
+}
+
+/* ─────────────── ROC CURVE ─────────────── */
+function drawROC(){
+  const c=document.getElementById('rocCanvas'); if(!c)return;
+  const w=c.parentElement.clientWidth||400; c.width=w; c.height=340;
+  const power=parseFloat(document.getElementById('rocPower').value);
+  document.getElementById('rocPowerV').textContent=power.toFixed(2);
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#f8fafc';ctx.fillRect(0,0,w,340);
+  const pad=50, plotW=w-pad-20, plotH=280;
+  const toX=v=>pad+v*plotW, toY=v=>pad+plotH-v*plotH;
+  // Grid
+  ctx.strokeStyle='#e2e8f0';ctx.lineWidth=1;
+  for(let i=0;i<=5;i++){
+    ctx.beginPath();ctx.moveTo(toX(i/5),pad);ctx.lineTo(toX(i/5),pad+plotH);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(pad,toY(i/5));ctx.lineTo(pad+plotW,toY(i/5));ctx.stroke();
+  }
+  // Axes
+  ctx.strokeStyle='#94a3b8';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(pad,pad);ctx.lineTo(pad,pad+plotH);ctx.lineTo(pad+plotW,pad+plotH);ctx.stroke();
+  // Random baseline
+  ctx.strokeStyle='#94a3b8';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);
+  ctx.beginPath();ctx.moveTo(toX(0),toY(0));ctx.lineTo(toX(1),toY(1));ctx.stroke();ctx.setLineDash([]);
+  // ROC curve (parameterised by power)
+  const pts=[];
+  for(let t=0;t<=100;t++){
+    const fpr=t/100;
+    const tpr=Math.pow(fpr,1/(2*power-0.5));
+    pts.push({fpr:Math.min(1,fpr),tpr:Math.min(1,tpr)});
+  }
+  // AUC via trapezoidal
+  let auc=0;
+  for(let i=1;i<pts.length;i++) auc+=(pts[i].fpr-pts[i-1].fpr)*(pts[i].tpr+pts[i-1].tpr)/2;
+  // Fill area
+  ctx.fillStyle='rgba(59,130,246,0.1)';
+  ctx.beginPath();ctx.moveTo(toX(0),toY(0));
+  pts.forEach(p=>ctx.lineTo(toX(p.fpr),toY(p.tpr)));
+  ctx.lineTo(toX(1),toY(0));ctx.closePath();ctx.fill();
+  // ROC line
+  ctx.strokeStyle='#3b82f6';ctx.lineWidth=2.5;
+  ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(toX(p.fpr),toY(p.tpr)):ctx.moveTo(toX(p.fpr),toY(p.tpr)));ctx.stroke();
+  // Operating point
+  const t=0.5;
+  const op=pts[Math.round(t*100)];
+  ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(toX(op.fpr),toY(op.tpr),7,0,Math.PI*2);ctx.fill();
+  // Axis labels
+  ctx.fillStyle='#0f172a';ctx.font='11px Nunito,sans-serif';ctx.textAlign='center';
+  ctx.fillText('False Positive Rate (FPR)',toX(0.5),pad+plotH+35);
+  ctx.save();ctx.translate(14,pad+plotH/2);ctx.rotate(-Math.PI/2);ctx.fillText('True Positive Rate (TPR)',0,0);ctx.restore();
+  // Tick labels
+  ctx.font='10px Fira Code,monospace';ctx.fillStyle='#94a3b8';
+  for(let i=0;i<=5;i++){
+    ctx.textAlign='center';ctx.fillText((i/5).toFixed(1),toX(i/5),pad+plotH+14);
+    ctx.textAlign='right';ctx.fillText((i/5).toFixed(1),pad-6,toY(i/5)+4);
+  }
+  // AUC label
+  ctx.fillStyle='#3b82f6';ctx.font='bold 14px Nunito';ctx.textAlign='center';
+  ctx.fillText(`AUC = ${auc.toFixed(3)}`,toX(0.7),toY(0.25));
+  document.getElementById('rocAUC').textContent=auc.toFixed(3);
+  document.getElementById('rocFPR').textContent=op.fpr.toFixed(3);
+  document.getElementById('rocTPR').textContent=op.tpr.toFixed(3);
+  document.getElementById('rocJ').textContent=(op.tpr-op.fpr).toFixed(3);
+}
+
+/* ─────────────── PR CURVE ─────────────── */
+function drawPRCurve(){
+  const prev=parseInt(document.getElementById('prPrevalence').value)/100;
+  const qual=parseFloat(document.getElementById('prQuality').value);
+  document.getElementById('prPrevV').textContent=Math.round(prev*100)+'%';
+  document.getElementById('prQualV').textContent=qual.toFixed(2);
+  const canvases=[{id:'prCanvas',type:'pr'},{id:'roc2Canvas',type:'roc'}];
+  canvases.forEach(({id,type})=>{
+    const c=document.getElementById(id); if(!c)return;
+    const w=c.parentElement.clientWidth||300; c.width=w; c.height=260;
+    const ctx=c.getContext('2d');
+    ctx.fillStyle='#f8fafc';ctx.fillRect(0,0,w,260);
+    const pad=44,plotW=w-pad-16,plotH=200;
+    const toX=v=>pad+v*plotW, toY=v=>pad+plotH-v*plotH;
+    // Grid
+    ctx.strokeStyle='#e2e8f0';ctx.lineWidth=1;
+    for(let i=0;i<=5;i++){ctx.beginPath();ctx.moveTo(toX(i/5),pad);ctx.lineTo(toX(i/5),pad+plotH);ctx.stroke();}
+    for(let i=0;i<=5;i++){ctx.beginPath();ctx.moveTo(pad,toY(i/5));ctx.lineTo(pad+plotW,toY(i/5));ctx.stroke();}
+    ctx.strokeStyle='#94a3b8';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(pad,pad);ctx.lineTo(pad,pad+plotH);ctx.lineTo(pad+plotW,pad+plotH);ctx.stroke();
+    if(type==='pr'){
+      // Random PR baseline
+      ctx.strokeStyle='#94a3b8';ctx.lineWidth=1.5;ctx.setLineDash([4,3]);
+      ctx.beginPath();ctx.moveTo(toX(0),toY(prev));ctx.lineTo(toX(1),toY(prev));ctx.stroke();ctx.setLineDash([]);
+      // PR curve
+      ctx.fillStyle='rgba(236,72,153,0.1)';ctx.beginPath();ctx.moveTo(toX(0),toY(1));
+      let prAuc=0, lastRec=0, lastPrec=1;
+      const pts2=[];
+      for(let t=0;t<=100;t++){
+        const th=t/100;
+        const rec=1-Math.pow(th,1/(2*qual-0.8));
+        const prec=prev+(1-prev)*Math.pow(th,0.3/(qual-0.45));
+        if(rec>=0&&rec<=1&&prec>=0&&prec<=1){
+          pts2.push({rec,prec});
+          ctx.lineTo(toX(Math.min(1,rec)),toY(Math.min(1,Math.max(0,prec))));
+          if(t>0)prAuc+=(lastRec-rec)*(prec+lastPrec)/2;
+          lastRec=rec;lastPrec=prec;
+        }
+      }
+      ctx.lineTo(toX(1),toY(prev));ctx.closePath();ctx.fill();
+      ctx.strokeStyle='#ec4899';ctx.lineWidth=2.5;ctx.beginPath();
+      pts2.forEach((p,i)=>i?ctx.lineTo(toX(p.rec),toY(p.prec)):ctx.moveTo(toX(p.rec),toY(p.prec)));
+      ctx.stroke();
+      document.getElementById('prAUC').textContent=Math.abs(prAuc).toFixed(3);
+      document.getElementById('prBaseline').textContent=prev.toFixed(2);
+      ctx.fillStyle='#ec4899';ctx.font='bold 12px Nunito';ctx.textAlign='center';
+      ctx.fillText(`PR-AUC = ${Math.abs(prAuc).toFixed(3)}`,toX(0.5),toY(0.4));
+      ctx.fillStyle='#0f172a';ctx.font='11px Nunito';ctx.textAlign='center';
+      ctx.fillText('Recall →',toX(0.5),pad+plotH+28);ctx.save();ctx.translate(14,pad+plotH/2);ctx.rotate(-Math.PI/2);ctx.fillText('Precision →',0,0);ctx.restore();
+    } else {
+      // ROC curve
+      ctx.strokeStyle='#94a3b8';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);
+      ctx.beginPath();ctx.moveTo(toX(0),toY(0));ctx.lineTo(toX(1),toY(1));ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle='rgba(20,184,166,0.1)';ctx.beginPath();ctx.moveTo(toX(0),toY(0));
+      let rocAuc=0;
+      const rocPts=[];
+      for(let t=0;t<=100;t++){
+        const fpr=t/100,tpr=Math.pow(fpr,1/(2*qual-0.5));
+        rocPts.push({fpr,tpr:Math.min(1,tpr)});
+        ctx.lineTo(toX(fpr),toY(Math.min(1,tpr)));
+        if(t>0)rocAuc+=(1/100)*(Math.min(1,tpr)+Math.min(1,Math.pow((t-1)/100,1/(2*qual-0.5))))/2;
+      }
+      ctx.lineTo(toX(1),toY(0));ctx.closePath();ctx.fill();
+      ctx.strokeStyle='#14b8a6';ctx.lineWidth=2.5;ctx.beginPath();
+      rocPts.forEach((p,i)=>i?ctx.lineTo(toX(p.fpr),toY(p.tpr)):ctx.moveTo(toX(p.fpr),toY(p.tpr)));
+      ctx.stroke();
+      document.getElementById('roc2AUC').textContent=rocAuc.toFixed(3);
+      const advantage=((rocAuc-0.5)-(parseFloat(document.getElementById('prAUC').textContent)-prev)/(1-prev)).toFixed(3);
+      document.getElementById('prAdvantage').textContent=rocAuc>parseFloat(document.getElementById('prAUC').textContent)?'ROC>PR':'PR better';
+      ctx.fillStyle='#14b8a6';ctx.font='bold 12px Nunito';ctx.textAlign='center';
+      ctx.fillText(`ROC-AUC = ${rocAuc.toFixed(3)}`,toX(0.6),toY(0.25));
+      ctx.fillStyle='#0f172a';ctx.font='11px Nunito';ctx.textAlign='center';
+      ctx.fillText('FPR →',toX(0.5),pad+plotH+28);ctx.save();ctx.translate(14,pad+plotH/2);ctx.rotate(-Math.PI/2);ctx.fillText('TPR →',0,0);ctx.restore();
+    }
+  });
+}
+
+/* ─────────────── MULTICLASS ─────────────── */
+function drawMulticlass(){
+  const pA=parseFloat(document.getElementById('mcA').value);
+  const pB=parseFloat(document.getElementById('mcB').value);
+  const pC=parseFloat(document.getElementById('mcC').value);
+  const supA=100,supB=60,supC=parseInt(document.getElementById('mcCsup').value);
+  document.getElementById('mcAV').textContent=pA.toFixed(2);
+  document.getElementById('mcBV').textContent=pB.toFixed(2);
+  document.getElementById('mcCV').textContent=pC.toFixed(2);
+  document.getElementById('mcCsupV').textContent=supC;
+  const macro=(pA+pB+pC)/3;
+  const totalSup=supA+supB+supC;
+  const weighted=(pA*supA+pB*supB+pC*supC)/totalSup;
+  const microTP=pA*supA+pB*supB+pC*supC;
+  const micro=microTP/totalSup;
+  const c=document.getElementById('mcCanvas'); if(!c)return;
+  const w=c.parentElement.clientWidth||500; c.width=w; c.height=200;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#f8fafc';ctx.fillRect(0,0,w,200);
+  const barH=30, gap=12, startX=120;
+  const bw=w-startX-30;
+  const classes=[{l:'Class A',v:pA,sup:supA,c:'#3b82f6'},{l:'Class B',v:pB,sup:supB,c:'#22c55e'},{l:'Class C (rare)',v:pC,sup:supC,c:'#ef4444'}];
+  classes.forEach((cl,i)=>{
+    const y=20+i*(barH+gap);
+    ctx.fillStyle='#0f172a';ctx.font='11px Nunito';ctx.textAlign='right';
+    ctx.fillText(`${cl.l} (n=${cl.sup})`,startX-8,y+barH/2+4);
+    ctx.fillStyle=cl.c+'33';ctx.fillRect(startX,y,bw,barH);
+    ctx.fillStyle=cl.c;ctx.fillRect(startX,y,bw*cl.v,barH);
+    ctx.fillStyle='#0f172a';ctx.font='bold 11px Nunito';ctx.textAlign='left';
+    ctx.fillText(`${cl.v.toFixed(2)}`,startX+bw*cl.v+4,y+barH/2+4);
+  });
+  // Averages
+  const avgs=[{l:'Macro',v:macro,c:'#06b6d4'},{l:'Weighted',v:weighted,c:'#ec4899'},{l:'Micro',v:micro,c:'#f59e0b'}];
+  const startY=130;
+  avgs.forEach((a,i)=>{
+    const x=30+i*(w-60)/3;const bw2=(w-60)/3-10;
+    ctx.fillStyle=a.c+'22';ctx.fillRect(x,startY,bw2,40);
+    ctx.fillStyle=a.c;ctx.fillRect(x,startY,bw2*a.v,40);
+    ctx.fillStyle='#0f172a';ctx.font='bold 11px Nunito';ctx.textAlign='center';
+    ctx.fillText(`${a.l}: ${a.v.toFixed(3)}`,x+bw2/2,startY+24);
+  });
+  document.getElementById('mcMacro').textContent=macro.toFixed(3);
+  document.getElementById('mcWeighted').textContent=weighted.toFixed(3);
+  document.getElementById('mcMicro').textContent=micro.toFixed(3);
+  const diff=Math.abs(macro-weighted);
+  document.getElementById('mcDesc').textContent=`Macro=${macro.toFixed(3)} vs Weighted=${weighted.toFixed(3)}. Gap=${diff.toFixed(3)}. ${diff>0.1?`Large gap — Class C (rare, n=${supC}) drags macro down significantly. Macro gives it equal weight, weighted de-emphasises it.`:diff<0.02?'Tiny gap — class sizes are similar, all averaging strategies agree.':'Moderate gap — some class imbalance affecting macro vs weighted.'}`;
+}
+
+/* ─────────────── DECISION QUIZ ─────────────── */
+const dqAns={};
+function dqa(q,a){
+  dqAns[q]=a;
+  document.querySelectorAll(`#dq${q} .btn`).forEach(b=>b.classList.remove('btn-primary'));
+  event.target.classList.add('btn-primary');
+  if(q===1) document.getElementById('dq2').style.display='block';
+  else if(q===2) document.getElementById('dq3').style.display='block';
+  else if(q===3) showDQResult();
+}
+function showDQResult(){
+  const r=document.getElementById('dqResult'); const btn=document.getElementById('dqReset');
+  const imb=dqAns[1]==='yes', fp=dqAns[2]==='fp', fn=dqAns[2]==='fn', equal=dqAns[2]==='equal', fixed=dqAns[3]==='fixed';
+  let rec='',reason='';
+  if(imb&&fn&&!fixed) {rec='📉 PR-AUC + Recall';reason='Imbalanced data + false negatives are costly + threshold-free: PR-AUC focuses on minority class detection; Recall ensures you find all positive cases.';}
+  else if(imb&&fn&&fixed){rec='🔍 Recall + F2 Score';reason='Imbalanced + false negatives costly + fixed threshold: Maximise Recall (catch all cases). Use F2 if you also care about Precision but Recall 2× more.';}
+  else if(imb&&fp&&!fixed){rec='📉 PR-AUC + Precision';reason='Imbalanced + false positives costly + threshold-free: PR-AUC gives full picture; high Precision ensures your positive predictions are trustworthy.';}
+  else if(imb&&fp&&fixed){rec='🎣 Precision';reason='Imbalanced + FPs costly + fixed threshold: Precision ensures every positive alert is real. Reduce FP to avoid flooding users with false alarms.';}
+  else if(!imb&&equal&&!fixed){rec='📈 ROC-AUC';reason='Balanced classes + equal error cost + threshold-free: ROC-AUC is the standard. Threshold-independent comparison of model discrimination.';}
+  else if(!imb&&equal&&fixed){rec='⚖️ F1 Score + Accuracy';reason='Balanced classes + equal errors + fixed threshold: F1 balances precision/recall. Accuracy is also valid since classes are balanced.';}
+  else if(!imb&&fn&&fixed){rec='🔍 Recall + F1';reason='Balanced + FN costly + fixed threshold: Prioritise Recall to catch all positives. F1 ensures Precision doesn\'t collapse.';}
+  else{rec='🏅 MCC + F1';reason='General case: MCC is the gold standard for imbalanced evaluation. F1 provides interpretable single-number performance.';}
+  r.style.display='block';
+  r.innerHTML=`<div style="font-weight:700;font-size:16px;color:var(--green-d);margin-bottom:8px">✅ Recommendation: ${rec}</div><p style="font-size:13px;color:var(--green-d);line-height:1.7">${reason}</p>`;
+  btn.style.display='inline-flex';
+}
+function resetDQ(){
+  Object.keys(dqAns).forEach(k=>delete dqAns[k]);
+  ['dq2','dq3','dqResult'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('dqReset').style.display='none';
+  document.querySelectorAll('#dqWrap .btn').forEach(b=>b.classList.remove('btn-primary'));
+}
+
+/* ─────────────── QUIZ ─────────────── */
+const Qs=[
+  {q:"A cancer detection model has 99% Accuracy but 0% Recall. What's happening?",opts:["Perfect model — 99% is excellent","The model predicts 'No Cancer' for everyone. All cancer cases are missed.","High accuracy proves the model works well","Accuracy of 99% guarantees Recall>0"],ans:1,fb:"✅ The Accuracy Paradox! If 99% of patients are cancer-free, always predicting 'No Cancer' gives 99% accuracy but misses EVERY cancer patient (Recall=0, F1=0). Accuracy is meaningless on imbalanced datasets."},
+  {q:"You build a spam filter. Which error is worse and which metric should you prioritise?",opts:["FN is worse — use Recall to minimise missed spam","FP is worse — use Precision to avoid blocking real emails","Both errors equal — use Accuracy","FP is worse but Recall is the right metric"],ans:1,fb:"✅ A False Positive (FP) in spam filtering means a real, important email is blocked — the user may miss their job offer, flight confirmation, etc. This is worse than missing some spam. Use Precision to ensure everything flagged as spam IS actually spam."},
+  {q:"Your model has Precision=0.95 and Recall=0.30. F1 Score is approximately:",opts:["0.625 — arithmetic mean","0.459 — harmonic mean (closer to the lower value)","0.95 — F1 equals the higher metric","0.30 — F1 equals the lower metric"],ans:1,fb:"✅ F1 = 2×0.95×0.30/(0.95+0.30) = 0.570/1.25 = 0.456. The harmonic mean punishes extreme imbalance between Precision and Recall — it's pulled much closer to the lower value (0.30) than to the higher one (0.95). Arithmetic mean would give 0.625 which is misleading."},
+  {q:"What happens to Precision and Recall when you LOWER the classification threshold from 0.5 to 0.2?",opts:["Both Precision and Recall increase","Precision increases, Recall decreases","Precision decreases, Recall increases","Neither changes — threshold only affects speed"],ans:2,fb:"✅ Lowering threshold → model predicts Positive MORE OFTEN → catches more real positives (Recall ↑) BUT also generates more false alarms (FP ↑) → Precision ↓. Classic Precision-Recall tradeoff. Lower threshold = cast wider net = higher recall, lower precision."},
+  {q:"ROC-AUC = 0.60 for your fraud detection model. A colleague says 'It's better than random (0.5), so it's OK'. What's wrong with this?",opts:["AUC of 0.6 is actually excellent for fraud","On heavily imbalanced data (0.1% fraud), ROC-AUC is inflated. Use PR-AUC which focuses on the minority class.","AUC cannot be 0.6, it must be 0 or 1","Nothing is wrong — any AUC > 0.5 is acceptable"],ans:1,fb:"✅ ROC-AUC is misleading on imbalanced datasets! On 99.9% legitimate, 0.1% fraud data, a model that correctly identifies negatives gets rewarded heavily in ROC-AUC, even if it barely detects any fraud. PR-AUC focuses specifically on how well you identify the minority positive class — use it for imbalanced problems."},
+  {q:"You have a 3-class model (Cat/Dog/Bird). Cat: n=500, Dog: n=400, Bird: n=20. Cat precision=0.95, Dog=0.85, Bird=0.30. Which averaging gives the best picture of minority class (Bird) performance?",opts:["Weighted average — weighs by class size","Micro average — pools all predictions","Macro average — treats all classes equally","Accuracy — simplest metric"],ans:2,fb:"✅ Macro average treats all classes equally: (0.95+0.85+0.30)/3=0.70. It gives Bird equal weight despite having only 20 samples, exposing its poor performance. Weighted average would give Bird almost no influence (20/920≈2%), hiding the problem. When a small class matters, use Macro or report per-class metrics."},
+  {q:"MCC (Matthews Correlation Coefficient) = 0 for your model. What does this mean?",opts:["Perfect model (like R²=1)","Model is completely wrong","Model performs no better than random guessing on this imbalanced dataset","MCC of 0 is impossible"],ans:2,fb:"✅ MCC=0 means the model's performance equals random chance — it provides no useful information. MCC=+1 is perfect. MCC=-1 means systematically wrong. Unlike Accuracy, MCC considers all four confusion matrix cells and is not fooled by class imbalance, making it the gold standard metric for imbalanced classification."},
+  {q:"Youden's J index = TPR - FPR is used in ROC analysis. If J=0.72, what is the best interpretation?",opts:["The model is wrong 72% of the time","At the optimal threshold, the model correctly ranks positives above negatives 72% of the time","The model has 72% accuracy","Youden's J is the same as F1 Score"],ans:1,fb:"✅ Youden's J index measures the model's ability to avoid both False Positives and False Negatives simultaneously. J=TPR−FPR=0.72 means at this threshold, the model gains 72 percentage points of improvement over random guessing. J=0 = random, J=1 = perfect. It's used to find the optimal threshold on the ROC curve."},
+];
+let qIdx=0,score=0,answered=new Set();
+function initQuiz(){qIdx=0;score=0;answered=new Set();document.getElementById('quizWrap').style.display='';document.getElementById('scoreWrap').style.display='none';renderQ();}
+function renderQ(){
+  const q=Qs[qIdx];
+  document.getElementById('qNum').textContent='Question '+(qIdx+1)+' of '+Qs.length;
+  document.getElementById('qText').textContent=q.q;
+  document.getElementById('qFb').className='q-fb';
+  document.getElementById('qNextBtn').style.display='none';
+  const dots=document.getElementById('qDots');dots.innerHTML='';
+  Qs.forEach((_,i)=>{const d=document.createElement('div');d.className='qdot'+(i===qIdx?' curr':i<qIdx?' done':'');dots.appendChild(d);});
+  const optsEl=document.getElementById('qOpts');optsEl.innerHTML='';
+  ['A','B','C','D'].forEach((l,i)=>{
+    const d=document.createElement('button');d.className='q-opt';
+    d.innerHTML=`<div class="opt-l">${l}</div><span>${q.opts[i]}</span>`;
+    d.onclick=()=>selectAns(i);optsEl.appendChild(d);
+  });
+}
+function selectAns(i){
+  if(answered.has(qIdx))return;answered.add(qIdx);
+  const q=Qs[qIdx];
+  document.querySelectorAll('.q-opt').forEach((el,idx)=>{
+    if(idx===q.ans)el.classList.add('correct');
+    else if(idx===i&&i!==q.ans)el.classList.add('wrong');
+    else el.classList.add('disabled');
+  });
+  if(i===q.ans)score++;
+  const fb=document.getElementById('qFb');
+  fb.className='q-fb show '+(i===q.ans?'fb-ok':'fb-no');
+  fb.innerHTML=i===q.ans?q.fb:'❌ Not quite. Correct: <strong>'+q.opts[q.ans]+'</strong>. '+q.fb;
+  document.getElementById('qNextBtn').style.display='inline-flex';
+}
+function nextQ(){
+  qIdx++;
+  if(qIdx<Qs.length){renderQ();}
+  else{
+    document.getElementById('quizWrap').style.display='none';
+    document.getElementById('scoreWrap').style.display='';
+    document.getElementById('scNum').textContent=score;
+    const msgs=[['Keep Going! 💪','Review the confusion matrix and imbalance sections.'],['Good Effort! 🌱',"Revisit Precision vs Recall tradeoff and ROC-AUC."],['Well Done! ⭐','Solid understanding! Review PR-AUC and multiclass metrics.'],['Great Job! 🏆','Strong grasp of classification metrics!'],['Perfect Score! 🎯🎉','Outstanding — you\'ve mastered classification evaluation!']];
+    const tier=Math.min(Math.floor(score/Qs.length*msgs.length),msgs.length-1);
+    document.getElementById('scTitle').textContent=msgs[tier][0];
+    document.getElementById('scMsg').textContent=msgs[tier][1];
+    if(score>=7)confetti();
+  }
+}
+
+/* ─────────────── CONFETTI ─────────────── */
+function confetti(){
+  const cols=['#22c55e','#3b82f6','#f59e0b','#ef4444','#8b5cf6','#14b8a6','#f97316','#ec4899'];
+  for(let i=0;i<100;i++){
+    const el=document.createElement('div');el.className='cf';
+    const sz=6+Math.random()*8;
+    el.style.cssText='left:'+Math.random()*100+'vw;background:'+cols[Math.floor(Math.random()*cols.length)]+';width:'+sz+'px;height:'+sz+'px;border-radius:'+(Math.random()>.5?'50%':'2px')+';animation-duration:'+(1.5+Math.random()*2.5)+'s;animation-delay:'+Math.random()*.8+'s;';
+    document.body.appendChild(el);setTimeout(()=>el.remove(),5000);
+  }
+}
+
+/* ─────────────── INIT ─────────────── */
+updateProg();
+updatePG();
+window.addEventListener('resize',()=>{
+  if(cur===3)drawAccViz();if(cur===4)drawPrecViz();if(cur===5){drawRecViz();drawTradeoff();}
+  if(cur===6)drawF1Viz();if(cur===7)updateThreshold();if(cur===8)drawROC();
+  if(cur===9)drawPRCurve();if(cur===10)drawMulticlass();
+});
+</script>
+</body>
+</html>
